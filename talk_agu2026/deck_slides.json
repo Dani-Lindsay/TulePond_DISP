@@ -1,0 +1,76 @@
+{
+  "title": {
+    "title": "Predictable slow slip events on the Hayward Fault?",
+    "authors": ["Danielle Lindsay¹, Roland Bürgmann²", "1. Earth Sciences New Zealand, 2. University of California, Berkeley"],
+    "email": "danielle.lindsay@earthsciences.nz",
+    "notes": "Hi, I'm Danielle Lindsay from Earth Sciences New Zealand, and this is work with Roland Bürgmann at Berkeley. I'm going to tell you about slow slip events on the Hayward Fault that repeat like clockwork, and the prediction we've made for the next one."
+  },
+  "content": [
+    {
+      "title": "Ten years of Sentinel-1 along the Hayward Fault",
+      "figure": "hov_los_asc_desc.png",
+      "notes": "The Hayward Fault creeps along its whole 80 km, from Point Pinole in the north to Fremont in the south, right through the East Bay cities. We use the OPERA DISP-S1 displacement products from 2016 to 2026, ascending and descending. Every 100 m along the trace, I difference the pixels 30 to 150 m east of the fault from those to the west, which cancels the common-mode noise. Each row here is one crossing, and you can see the creep building up through time in both look directions."
+    },
+    {
+      "title": "Fault-parallel creep, and steps at Tule Pond",
+      "figure": "hov_up_fp.png",
+      "notes": "Then I put the two tracks on common dates and decompose each crossing into vertical and fault-parallel motion, using the local strike. The vertical is small. The fault-parallel shows steady creep along the whole fault, except down here at Tule Pond, where it moves in steps. Five of them, marked by the arrows."
+    },
+    {
+      "title": "InSAR matches all five creepmeters",
+      "figure": "val_map_cumulative.png",
+      "notes": "Before trusting those steps, we checked against the five USGS creepmeters. The InSAR cross-fault series recover the creepmeter rates to within 0.7 mm/yr RMS, and at COZ1 in Oakland we pick up three transient creep events the creepmeter also records. Down at Fremont, CFW1, the dashed lines are the five Tule Pond events."
+    },
+    {
+      "title": "Five slow slip events, every two years",
+      "figure": "fig1_steps.png",
+      "notes": "Zooming into Tule Pond: this is slip above the inter-event rate along the section through time. Five steps: February 2017, March 2019, February 2021, January 2023 and December 2024. Each happens within a single acquisition interval, 5.5 to 12.5 days. They slip a 6 km section with a 2 km peak-slip zone, and each releases 8 to 11.5 mm of surface slip. Between events the section barely creeps, about 1 mm/yr. There's no clear relation with seismicity, and no repeating earthquakes in the peak-slip zone."
+    },
+    {
+      "title": "The mean event: fault-parallel and near the fault",
+      "figure": "fig2_mean_event.png",
+      "notes": "Averaging the five events, the deformation is fault-parallel, with little vertical signal, and it's confined to within about a kilometre of the fault. At Tule Pond the step is 10 mm, and it's asymmetric: the west side moves 6.8 mm and the east side 2.6. We see that asymmetry in both tracks separately."
+    },
+    {
+      "title": "Slip in the top few hundred metres, Mw 3.9",
+      "figure": "fig2_model.png",
+      "notes": "We invert the mean event for slip on the fault, with 3D Green's functions from PyLith and the Bay Area velocity model, because the fault puts compliant basin sediments on the west against stiffer rocks on the east. That rigidity contrast cuts the misfit by 20 percent. Half the slip is above 245 m and 90 percent above about 700 m, near the base of the Niles Cone sediments. The mean event is Mw 3.9 at 30 GPa."
+    },
+    {
+      "title": "Slow slip events at the HRKT alignment array since the 1980s",
+      "figure": "fig3_hrkt_history.png",
+      "notes": "Once you know what to look for, the HRKT alignment array, surveyed every couple of months from 1979, shows the same steps back to the 1980s: nine events up to 2007. Then the surveys went annual and we can't see them, until InSAR picks them up again in 2017. And the InSAR, in orange, tracks the array."
+    },
+    {
+      "title": "Every onset falls in the wet season",
+      "figure": "fig3_onsets_rain.png",
+      "notes": "All 14 onset windows, from the array and from InSAR, open in the October to April wet season, and the five InSAR onsets all fall between late December and mid-March. But they don't line up with the big storms, with wet or dry years, or with a rainfall threshold: 2021 was the driest year since 1980, and 2017 and 2023 two of the wettest. So the wet season sets when in the year, but rain alone doesn't pick the day. Our hypothesis is groundwater recharge in the Niles Cone aquifers next to the fault, and that's what we're testing next."
+    },
+    {
+      "title": "The next event: 7 November 2026 to 12 March 2027",
+      "figure": "fig3_intervals_forecast.png",
+      "notes": "The five InSAR events repeat every 1.97 years, plus or minus 0.08, a coefficient of variation of 0.04. The array record is less regular, 2.55 years, but it may miss small events. From a Brownian passage time renewal model, we predict with 90 percent probability that the next event starts between 7 November 2026 and 12 March 2027, on the Tule Pond section, with at least 6.9 mm of slip, about Mw 3.9. We archived that on Zenodo on 4 November, three days before the window opened. If nothing happens by 12 March, the prediction is rejected at 95 percent."
+    },
+    {"title": "Backup: detrended LOS along the fault", "figure": "hov_los_detrended.png", "backup": true},
+    {"title": "Backup: detrended creep at the five creepmeters", "figure": "val_detrended.png", "backup": true},
+    {"title": "Backup: cross-fault velocity profiles at the creepmeters", "figure": "val_profiles.png", "backup": true},
+    {"title": "Backup: the Hayward Fault and Tule Pond", "figure": "fig1_map.png", "backup": true},
+    {"title": "Backup: slip per event and creep rates along strike", "figure": "fig1_slip_rates.png", "backup": true},
+    {"title": "Backup: inter-event velocity", "figure": "fig2_interevent.png", "backup": true},
+    {"title": "Backup: rainfall and the onsets", "figure": "rain_both.png", "backup": true}
+  ],
+  "thanks": {
+    "replace": {
+      "Content Placeholder 3": ["Roland Bürgmann"],
+      "Content Placeholder 5": ["Professor, UC Berkeley"],
+      "Content Placeholder 8": ["burgmann@berkeley.edu"]
+    },
+    "bullets": [
+      "Five slow slip events at Tule Pond, every 1.97 ± 0.08 yr",
+      "8 to 11.5 mm of shallow, fault-parallel slip each (Mw 3.9)",
+      "Every onset in the wet season",
+      "Next event: 7 Nov 2026 to 12 Mar 2027 (90 %)"
+    ],
+    "notes": "So: ten years of InSAR show five slow slip events at Tule Pond, one every two years, always in the wet season. It's shallow slip, in the top few hundred metres, about Mw 3.9. And we have a public, testable prediction, and the window is open right now. We've instrumented the section to catch the next one from its very beginning. Thank you."
+  }
+}
