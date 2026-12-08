@@ -60,7 +60,7 @@ ax.set_ylim(-0.5, 2.6)
 ax.set_xticks(range(-150, 151, 30))                # the 30 m posting of DISP-S1
 ax.grid(axis="x", color="#d0d6dc", lw=0.8, zorder=-1)
 ax.set_axisbelow(True)
-ax.set_xlabel("Distance from the fault (m), west to east, 30 m DISP-S1 posting")
+ax.set_xlabel("Distance from the fault (m)")
 
 fig.tight_layout(pad=0.2)
 for ext in ("png", "pdf"):
