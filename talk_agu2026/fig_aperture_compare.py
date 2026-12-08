@@ -49,7 +49,7 @@ bar(INSAR[0], INSAR[1], y, fc=VERMILION, ec="black", lw=1.2)
 ax.text(INSAR[1] + 6, y, "30–150 m\neach side", va="center", fontsize=14)
 
 # fault
-ax.axvline(0, color=NAVY, lw=1.5, ls=(0, (5, 4)), zorder=0)
+ax.axvline(0, color=NAVY, lw=2.2, ls=(0, (5, 4)), zorder=2)
 ax.text(0, 2.62, "Fault", ha="center", va="bottom", fontsize=16, color=NAVY)
 
 ax.set_yticks(list(rows.values()), list(rows.keys()))
@@ -57,8 +57,10 @@ ax.tick_params(axis="y", length=0, labelsize=16)
 ax.spines["left"].set_visible(False)
 ax.set_xlim(-160, 160)
 ax.set_ylim(-0.5, 2.6)
-ax.set_xticks([-150, -100, -50, 0, 50, 100, 150])
-ax.set_xlabel("Distance from the fault (m), west to east")
+ax.set_xticks(range(-150, 151, 30))                # the 30 m posting of DISP-S1
+ax.grid(axis="x", color="#d0d6dc", lw=0.8, zorder=-1)
+ax.set_axisbelow(True)
+ax.set_xlabel("Distance from the fault (m), west to east, 30 m DISP-S1 posting")
 
 fig.tight_layout(pad=0.2)
 for ext in ("png", "pdf"):
