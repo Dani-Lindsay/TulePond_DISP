@@ -469,7 +469,7 @@ def utm_grid_to_lonlat(values, x_first, x_step, y_first, y_step, to_utm, corners
 
 def fault_map_panel(fig, frame, grid, cpt, map_h_cm, trace_lon, trace_lat, creepmeters, sse_u_km,
                     letter="A", title="Hayward Fault", colorbar_frame=None, extra_symbols=(), extra_labels=(),
-                    u_range_km=FAULT_MAP_U_KM, half_km=FAULT_MAP_HALF_KM, scale_km=5):
+                    u_range_km=FAULT_MAP_U_KM, half_km=FAULT_MAP_HALF_KM, scale_km=5, sse_label=True):
     """Draw the rotated fault map of Fig 1A at the current origin of a pygmt figure. The same panel is used
     by 14 (Fig 1A), 05 (the validation supplementary figure) and 11 (the alignment-array supplementary
     figure); only the field, its colours, the extra symbols and the panel letter differ.
@@ -488,7 +488,8 @@ def fault_map_panel(fig, frame, grid, cpt, map_h_cm, trace_lon, trace_lat, creep
     right), at true scale: the height is map_h_cm and the width follows from it.
     Fonts and frame pens are the caller's pygmt.config. u_range_km and half_km crop the map to part of the
     fault (11 draws km 42-70 only); creepmeters and city names outside the crop are left out. scale_km is the
-    length of the scale bar (km). Returns the map
+    length of the scale bar (km). sse_label=False leaves out the "SSE extent" text (the bracket stays; the AGU
+    talk map). Returns the map
     width in cm.
     Source: written for this project (pygmt)."""
     import pygmt
@@ -536,7 +537,8 @@ def fault_map_panel(fig, frame, grid, cpt, map_h_cm, trace_lon, trace_lat, creep
     row_km = 1.0 * (u_south - u_north) / (FAULT_MAP_U_KM[1] - FAULT_MAP_U_KM[0])     # the rows 1 km apart on the whole-fault map, the same page gap on a crop
     label_v_km = bracket_v_km + (0.9 if whole_fault else 0.7)                        # left edge just east of the bracket
     label_lon, label_lat = uv_to_lonlat(frame, [u_mid - row_km, u_mid + row_km], [label_v_km, label_v_km])
-    text_backed(fig, x=label_lon, y=label_lat, text=["SSE", "extent"], justify="LM", font="8p,Helvetica,black")
+    if sse_label:
+        text_backed(fig, x=label_lon, y=label_lat, text=["SSE", "extent"], justify="LM", font="8p,Helvetica,black")
     # the cities along the fault, east side opposite the creepmeter labels, each within the city's stretch of the
     # fault (labels only, nothing is measured from them):
     #   Berkeley, Union City: the city centre's along-strike position

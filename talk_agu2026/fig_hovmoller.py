@@ -189,6 +189,56 @@ def draw(keys, name):
     print("written:", out_path(f"{name}.png"))
 
 
+def draw_beside_map(keys, name, W=9.4, H=4.6):
+    """Dani's 8 Dec slide layout: the two panels sized to sit left of the tall fault map (map_fault_tall), the
+    distance label written up the left side, no x label, a colour bar centred under each panel with its unit to
+    the right, no Tule Pond bar (the map's SSE bracket shows where it is)."""
+    mpl_slide_style()
+    fig = plt.figure(figsize=(W, H))
+    left, right, gap, top_pad, bottom = 1.0, 0.1, 0.3, 0.55, 1.15
+    pw_, ph_ = (W - left - right - gap) / 2, H - top_pad - bottom
+    cb_w_, cb_h_ = 0.55 * pw_, 0.2
+    unit = {"A": "mm", "B": "mm", "C": "mm", "D": "mm", "E": "mm", "F": "mm"}
+    axes = []
+    for j, key in enumerate(keys):
+        x0 = left + j * (pw_ + gap)
+        ax = fig.add_axes([x0 / W, bottom / H, pw_ / W, ph_ / H])
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(True)
+        t_k, km_k, values_k = hov_panels[key]
+        order = np.argsort(km_k)
+        t_edges, cells_k, _ = hov_time_cells(t_k, values_k[order], max_interp_gap_days)
+        mesh = ax.pcolormesh(t_edges, hov_edges(km_k[order]), np.ma.masked_invalid(cells_k), cmap=hov_cmap,
+                             vmin=-hov_lim[key], vmax=hov_lim[key], shading="flat", rasterized=True)
+        ax.set_xlim(*hov_t_lim)
+        ax.set_ylim(*hov_y_lim)
+        ax.set_xticks([2018, 2020, 2022, 2024, 2026])
+        ax.set_yticks(range(0, 70, 10))                                    # every 10 km, as the map's axis
+        if j == 0:
+            ax.set_ylabel("Distance from Point Pinole (km)", fontsize=BASE_PT)
+        else:
+            ax.tick_params(labelleft=False)
+        if key in hov_arrow_panels:                                       # the five Tule Pond onsets (04 onset_lo)
+            for lo in hov_onsets:
+                ax.annotate("", xy=(lo, 0.10), xytext=(lo, -0.005), xycoords=("data", "axes fraction"),
+                            textcoords=("data", "axes fraction"), annotation_clip=False, zorder=5,
+                            arrowprops=dict(arrowstyle="-|>", color="black", lw=2.0, mutation_scale=16))
+        ax.text(0.0, 1.0 + 0.2 / ph_, rf"$\bf{{{'AB'[j]}}}$   {talk_title[key]}", transform=ax.transAxes,
+                ha="left", va="bottom", fontsize=BASE_PT + 2)
+        cax = fig.add_axes([(x0 + (pw_ - cb_w_) / 2) / W, 0.42 / H, cb_w_ / W, cb_h_ / H])
+        cbar = fig.colorbar(mesh, cax=cax, orientation="horizontal", ticks=cbar_ticks[key])
+        cbar.ax.tick_params(labelsize=TICK_PT)
+        cbar.outline.set_linewidth(1.0)
+        cax.text(1.04, 0.5, unit[key], transform=cax.transAxes, ha="left", va="center", fontsize=BASE_PT)
+        axes.append(ax)
+    for ext in ("png", "pdf"):
+        fig.savefig(out_path(f"{name}.{ext}"), dpi=DPI)
+    plt.close(fig)
+    print("written:", out_path(f"{name}.png"))
+
+
 draw("AB", "hov_los_asc_desc")
+draw_beside_map("AB", "hov_los_asc_desc_besidemap")
+draw_beside_map("EF", "hov_up_fp_besidemap")
 draw("EF", "hov_up_fp")
 draw("CD", "hov_los_detrended")
