@@ -66,9 +66,9 @@ ax.plot(gx.ravel(), gy.ravel(), ".", ms=1.6, color="#b8c0c8", zorder=0)
 
 # the boxes of every crossing, stepping south: faint in the north, the crossing in use (s0) solid
 s0 = 200.0
-s_prev = np.arange(-900.0, s0, SPACING)
+s_prev = s0 - SPACING * np.arange(5, 0, -1)                     # the 5 crossings before s0, north to south
 for k, sk in enumerate(s_prev):
-    a = 0.03 + 0.15 * k / (len(s_prev) - 1)                     # 0.03 (north) to 0.18 (one crossing before s0)
+    a = 0.06 + 0.20 * k / (len(s_prev) - 1)                     # 0.06 (north) to 0.26 (one crossing before s0)
     for n0, n1, c in ((-FAR, -NEAR, BLUE), (NEAR, FAR, VERMILION)):
         ax.add_patch(Polygon(box(sk, n0, n1), closed=True, fc=c, ec="none", alpha=a, zorder=2))
         ax.add_patch(Polygon(box(sk, n0, n1), closed=True, fc="none", ec=NAVY, lw=0.8, alpha=min(1, 3 * a), zorder=2))
