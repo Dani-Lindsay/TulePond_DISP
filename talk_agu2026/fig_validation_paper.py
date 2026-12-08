@@ -4,7 +4,8 @@ Drawn with notebook 05's own code, fonts and sizes: the map (utils.fault_map_pan
 the detrended creep column, five rows north to south. Changes for the slide (Dani, 8 Dec):
   - the cross-fault profile column (paper B-F) is left out, and the two remaining columns share its width;
   - panels relettered A (map), B-F (cumulative), G-K (detrended);
-  - the SSE bracket on the map keeps its place but loses its "SSE extent" text (fault_map_panel sse_label=False).
+  - the SSE bracket on the map keeps its place but loses its "SSE extent" text (fault_map_panel sse_label=False);
+  - the 'InSAR detection' key sits once under the detrended column instead of inside panels I and K.
 The series and rates come from fig_validation.load_inputs, which asserts they equal notebook 05's saved values.
 
 Reads the working data root only (TULEPOND_DATA_DIR=~/work/proj_TulePond_DISP); never FROZEN_*.
@@ -128,10 +129,9 @@ def main():
             ok = np.isfinite(stack_detrended)
             fig.plot(x=stack_dates[ok], y=stack_detrended[ok], style="c0.04c", fill=insar_grey)
             fig.plot(x=cm_dates, y=utils.detrend(cm_dates, cm_slip), pen=f"0.8p,{cm_blue}")
-            if events_in_row is not None and len(events_in_row) > 0:
-                with pygmt.config(FONT_ANNOT_PRIMARY="6.5p"):
-                    fig.legend(spec=legend_file, position=f"JBR+jBR+o0.05c/{legend_offset_cm:g}c+w2.75c+l1.0",
-                               box="+gwhite@30+p0p,white@100", C=f"4p/{legend_clearance_cm:g}c")
+            if last_row:                                   # the key to the dashed lines, once, under the detrended column
+                with pygmt.config(FONT_ANNOT_PRIMARY="7p"):
+                    fig.legend(spec=legend_file, position="JBC+jTC+o0c/0.75c+w2.75c")
             fig.text(position="TL", text=f"@%Helvetica-Bold%{letters_detrended[i]}@%% @:7p:{code}@::", offset="0.1c/-0.1c",
                      font="9p,Helvetica", fill="white", clearance="0.04c")
             if i == 0:
