@@ -64,10 +64,16 @@ g = np.arange(-L, L + 1, 30.0)
 gx, gy = np.meshgrid(g, g)
 ax.plot(gx.ravel(), gy.ravel(), ".", ms=1.6, color="#b8c0c8", zorder=0)
 
-# the crossing in use: west and east boxes
-s0 = 0.0
-ax.add_patch(Polygon(box(s0, -FAR, -NEAR), closed=True, fc=BLUE, ec=NAVY, lw=1.5, alpha=0.9, zorder=3))
-ax.add_patch(Polygon(box(s0, NEAR, FAR), closed=True, fc=VERMILION, ec=NAVY, lw=1.5, alpha=0.9, zorder=3))
+# the boxes of every crossing, stepping south: faint in the north, the crossing in use (s0) solid
+s0 = 200.0
+s_prev = np.arange(-900.0, s0, SPACING)
+for k, sk in enumerate(s_prev):
+    a = 0.03 + 0.15 * k / (len(s_prev) - 1)                     # 0.03 (north) to 0.18 (one crossing before s0)
+    for n0, n1, c in ((-FAR, -NEAR, BLUE), (NEAR, FAR, VERMILION)):
+        ax.add_patch(Polygon(box(sk, n0, n1), closed=True, fc=c, ec="none", alpha=a, zorder=2))
+        ax.add_patch(Polygon(box(sk, n0, n1), closed=True, fc="none", ec=NAVY, lw=0.8, alpha=min(1, 3 * a), zorder=2))
+ax.add_patch(Polygon(box(s0, -FAR, -NEAR), closed=True, fc=BLUE, ec=NAVY, lw=1.5, alpha=0.95, zorder=3))
+ax.add_patch(Polygon(box(s0, NEAR, FAR), closed=True, fc=VERMILION, ec=NAVY, lw=1.5, alpha=0.95, zorder=3))
 
 # fault trace and the crossings every 100 m
 s = np.linspace(-1.3 * L, 1.3 * L, 400)
@@ -82,26 +88,26 @@ ax.plot(*p0, "o", ms=9, mfc=NAVY, mec=NAVY, zorder=6)
 # local strike at the crossing
 t, e = local_frame(s0)
 a = np.array([p0 - 380 * t, p0 + 380 * t])
-ax.plot(a[:, 0], a[:, 1], ls=(0, (5, 4)), color=GREY, lw=1.5, zorder=2)
+ax.plot(a[:, 0], a[:, 1], ls=(0, (5, 4)), color="black", lw=1.5, zorder=4)
 
 # labels (horizontal text, leader lines)
 kw = dict(fontsize=16, zorder=7)
 w_c, e_c = box(s0, -FAR, -NEAR).mean(0), box(s0, NEAR, FAR).mean(0)
-ax.annotate("West", w_c, xytext=(-560, -330), color=BLUE, fontweight="bold",
+ax.annotate("West", w_c, xytext=(-560, -420), color=BLUE, fontweight="bold",
             arrowprops=dict(arrowstyle="-", color=BLUE, lw=1.2), **kw)
-ax.annotate("East", e_c, xytext=(330, 60), color=VERMILION, fontweight="bold",
+ax.annotate("East", e_c, xytext=(380, -60), color=VERMILION, fontweight="bold",
             arrowprops=dict(arrowstyle="-", color=VERMILION, lw=1.2), **kw)
 ax.text(260, 560, "Each box: 30–150 m\nfrom the trace,\n400 m along strike", va="top", fontsize=14, color="black", zorder=7)
 p1 = trace(400.0)[0]
-ax.annotate("A crossing\nevery 100 m", p1, xytext=(-200, -600), color=NAVY,
+ax.annotate("A crossing\nevery 100 m", p1, xytext=(420, -260), color=NAVY,
             arrowprops=dict(arrowstyle="-", color=NAVY, lw=1.2), **kw)
-ps = p0 - 330 * t
-ax.annotate("Local strike", ps, xytext=(-600, 470), color=GREY,
-            arrowprops=dict(arrowstyle="-", color=GREY, lw=1.2), **kw)
+ps = p0 + 330 * t
+ax.annotate("Local strike", ps, xytext=(-80, -620), color="black",
+            arrowprops=dict(arrowstyle="-", color="black", lw=1.2), **kw)
 
 # north arrow
-ax.annotate("", xy=(-560, -470), xytext=(-560, -600), arrowprops=dict(arrowstyle="-|>", color="black", lw=1.5))
-ax.text(-560, -455, "N", ha="center", va="bottom", fontsize=14)
+ax.annotate("", xy=(-560, -30), xytext=(-560, -160), arrowprops=dict(arrowstyle="-|>", color="black", lw=1.5))
+ax.text(-560, -15, "N", ha="center", va="bottom", fontsize=14)
 
 fig.tight_layout(pad=0.1)
 for ext in ("png", "pdf"):
