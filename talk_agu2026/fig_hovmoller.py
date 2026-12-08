@@ -240,5 +240,6 @@ def draw_beside_map(keys, name, W=9.4, H=4.6):
 draw("AB", "hov_los_asc_desc")
 draw_beside_map("AB", "hov_los_asc_desc_besidemap")
 draw_beside_map("EF", "hov_up_fp_besidemap")
+draw_beside_map("CD", "hov_los_detrended_besidemap")
 draw("EF", "hov_up_fp")
 draw("CD", "hov_los_detrended")
