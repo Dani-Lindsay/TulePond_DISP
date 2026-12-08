@@ -13,7 +13,7 @@ Run:  ~/miniforge3/envs/opera_disp_feb13/bin/python talk_agu2026/fig_aperture_co
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-from talk_style import mpl_slide_style, out_path, BLUE, VERMILION, PURPLE, YELLOW
+from talk_style import mpl_slide_style, out_path, BLUE, VERMILION
 
 mpl_slide_style()
 NAVY = "#0b2b4c"
@@ -31,16 +31,15 @@ def bar(x0, x1, y, **kw):
     ax.add_patch(Rectangle((x0, y - H / 2), x1 - x0, H, **kw))
 
 
-# creepmeter: 15 m span solid, 10 m inner edge marked
+# creepmeter: a physical instrument across the fault, drawn as a thick line over its 15 m span
 y = rows["Creepmeter"]
-bar(-CM_SPAN[1] / 2, CM_SPAN[1] / 2, y, fc=YELLOW, ec="black", lw=1.2)
-ax.text(CM_SPAN[1] / 2 + 6, y, "10–15 m", va="center", fontsize=14)
+ax.plot([-CM_SPAN[1] / 2, CM_SPAN[1] / 2], [y, y], color=NAVY, lw=7, solid_capstyle="butt")
+ax.text(CM_SPAN[1] / 2 + 8, y, "10–15 m", va="center", fontsize=14)
 
-# alignment array: range of lengths light, HRKT solid
+# alignment array: surveyed point monuments, drawn as triangles at the ends of HRKT
 y = rows["Alignment array"]
-bar(-AA_RANGE[1] / 2, AA_RANGE[1] / 2, y, fc=PURPLE, ec="none", alpha=0.3)
-bar(-AA_HRKT / 2, AA_HRKT / 2, y, fc=PURPLE, ec="black", lw=1.2)
-ax.text(AA_RANGE[1] / 2 + 6, y, f"HRKT {AA_HRKT:.0f} m\n(arrays {AA_RANGE[0]:.0f}–{AA_RANGE[1]:.0f} m)", va="center",
+ax.plot([-AA_HRKT / 2, AA_HRKT / 2], [y, y], "^", ms=16, color=NAVY, mec=NAVY)
+ax.text(AA_HRKT / 2 + 10, y, f"HRKT {AA_HRKT:.0f} m\n(arrays {AA_RANGE[0]:.0f}–{AA_RANGE[1]:.0f} m)", va="center",
         fontsize=14)
 
 # InSAR: two boxes, 30-150 m each side
