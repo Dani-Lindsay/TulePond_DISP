@@ -195,7 +195,7 @@ frame_h, row_gap = 2.05, 0.7                     # the gap holds the top row's c
 CM_YEAR = 2017.5                                 # where the creepmeter triangles sit on A and D
 BAR_L = 2.0                                      # colour bar length (in), centred under its panel
 col_x = (0.0, col_w[0] + col_gap[0], col_w[0] + col_gap[0] + col_w[1] + col_gap[1])
-REFS = {"disp": "OPERA DISP-S1 (Staniewicz et al. 2026)", "seis": "Waldhauser & Schaff 2008",
+REFS = {"seis": "Waldhauser & Schaff 2008",
         "cre": "Taira (2026)"}
 assert all(set(sec["cre"].cat) == {"Taira26"} for sec in (OAK, TULE)), "a repeater from another catalogue: update REFS"
 
@@ -286,10 +286,9 @@ def main():
                  region=[t0, t1, 0, 1], projection=f"X{col_w[2]}i/{frame_h}i")
         fig.shift_origin(xshift=f"-{col_x[2]:.2f}i")
         key = f1.write_spec(os.path.join(tmp, "key.txt"), [
-            f"S 0.15i - 0.27i - {0.9 * SYM:.2f}p,black 0.34i {REFS['disp']}",
             f"S 0.15i c {SEIS_SCALE * 0.2 * SYM / 2.54:.3f}i - {0.5 * SYM:.2f}p,black 0.3i Earthquakes ({REFS['seis']})",
             f"S 0.15i s {SEIS_SCALE * 0.16 * SYM / 2.54:.3f}i white {0.5 * SYM:.2f}p,black 0.3i Repeaters: {REFS['cre']}",
-            f"S 0.15i - 0.27i - {0.7 * SYM:.2f}p,gray25,6_4 0.34i Stacked crossings"], ncol=2)
+            f"S 0.15i - 0.27i - {0.7 * SYM:.2f}p,gray25,6_4 0.34i Stacked crossings"], ncol=3)   # Dani, 9 Dec: these three only
         with pygmt.config(FONT_ANNOT_PRIMARY="12p,Helvetica"):
             fig.legend(spec=key, position=f"x-0.3i/-1.3i+jTL+w{col_x[2] + col_w[2] + 0.3:.2f}i", box=False)
         # earthquake depth bar under F, below "Year"; the key runs the full width under it
