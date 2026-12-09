@@ -7,8 +7,8 @@ flicked between (Dani, 8 Dec):
 Everything that does not change between the two is pixel-identical: the map, the axes, the y limits (set from
 both the array and the InSAR record, as notebook 11), the dashed lines at the five InSAR onsets (04 onset_lo), the
 legend slot (the InSAR entry is drawn invisible on the first). The InSAR crossing count "(n = ...)" is added to
-each panel title only on the second. One change from notebook 11 on both: the map's "SSE extent" text is dropped,
-the bracket stays (as the other talk maps).
+each panel title only on the second. Two changes from notebook 11 on both: the map's "SSE extent" text is dropped,
+the bracket stays (as the other talk maps); no north arrow (Dani, 8 Dec).
 
 The data code is notebook 11's cells 3, 5 and 7, copied without the file writes; the tied stacks are asserted
 equal to notebook 11's saved aa_insar_stacks.csv. Reads the working data root only; never FROZEN_*; writes only to
@@ -146,7 +146,7 @@ def draw_map(tmp):
         utils.fault_map_panel(gmt_map, frame, grid_ll, cpt_event, map_h_cm, trace.ft_lon.values, trace.ft_lat.values, creepmeters,
                               (section.km_lo, section.km_hi), letter=None, colorbar_frame="xa2f1+lFault-parallel displacement (mm)",
                               extra_symbols=array_symbols, extra_labels=array_labels, u_range_km=map_u_km, half_km=map_half_km,
-                              scale_km=2, sse_label=False)
+                              scale_km=2, sse_label=False, north_arrow=False)
     gmt_map.savefig(map_png, dpi=600, crop="+gwhite")
     return map_png
 

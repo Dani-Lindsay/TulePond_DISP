@@ -469,7 +469,7 @@ def utm_grid_to_lonlat(values, x_first, x_step, y_first, y_step, to_utm, corners
 
 def fault_map_panel(fig, frame, grid, cpt, map_h_cm, trace_lon, trace_lat, creepmeters, sse_u_km,
                     letter="A", title="Hayward Fault", colorbar_frame=None, extra_symbols=(), extra_labels=(),
-                    u_range_km=FAULT_MAP_U_KM, half_km=FAULT_MAP_HALF_KM, scale_km=5, sse_label=True):
+                    u_range_km=FAULT_MAP_U_KM, half_km=FAULT_MAP_HALF_KM, scale_km=5, sse_label=True, north_arrow=True):
     """Draw the rotated fault map of Fig 1A at the current origin of a pygmt figure. The same panel is used
     by 14 (Fig 1A), 05 (the validation supplementary figure) and 11 (the alignment-array supplementary
     figure); only the field, its colours, the extra symbols and the panel letter differ.
@@ -489,8 +489,8 @@ def fault_map_panel(fig, frame, grid, cpt, map_h_cm, trace_lon, trace_lat, creep
     Fonts and frame pens are the caller's pygmt.config. u_range_km and half_km crop the map to part of the
     fault (11 draws km 42-70 only); creepmeters and city names outside the crop are left out. scale_km is the
     length of the scale bar (km). sse_label=False leaves out the "SSE extent" text (the bracket stays; the AGU
-    talk map). Returns the map
-    width in cm.
+    talk map). north_arrow=False leaves out the north arrow and its white box (the AGU talk arrays figure).
+    Returns the map width in cm.
     Source: written for this project (pygmt)."""
     import pygmt
     region, (lon_c, lat_c), corners = fault_map_corners(frame, u_range_km, half_km)
@@ -563,20 +563,21 @@ def fault_map_panel(fig, frame, grid, cpt, map_h_cm, trace_lon, trace_lat, creep
     # north arrow, top right: a 4 km geographic vector due north (GMT geovector, so its direction and length are true
     # on the oblique map), "N" under its tail, on one translucent white box (the 30 % of text_backed). North is turned
     # clockwise off page-up, so the tip leans east: the box spans the tail (u0, v0) to the tip (u0 - du, v0 + dv)
-    arrow_km = 4.0
-    turn = np.radians(180.0 - frame["strike_deg"])        # angle of true north east of page-up (strike 146.5 -> 33.5 deg)
-    du, dv = arrow_km * np.cos(turn), arrow_km * np.sin(turn)
-    assert du > 0 and dv > 0, "the arrow layout assumes north leans east of page-up"
-    pad_km, label_km = 1.0, 2.6                           # margin round the arrow; room for the N under the tail
-    v0 = half_km - 0.5 - pad_km - dv                      # the box's east edge 0.5 km inside the frame
-    u0 = u_north + 0.5 + pad_km + du                      # the box's top edge 0.5 km inside the frame
-    box_u = [u0 - du - pad_km, u0 - du - pad_km, u0 + label_km, u0 + label_km]
-    box_v = [v0 - pad_km, v0 + dv + pad_km, v0 + dv + pad_km, v0 - pad_km]
-    box_lon, box_lat = uv_to_lonlat(frame, box_u, box_v)
-    fig.plot(x=box_lon, y=box_lat, close=True, fill="white", transparency=30)
-    arrow_lon, arrow_lat = uv_to_lonlat(frame, [u0], [v0])
-    fig.plot(data=np.array([[arrow_lon[0], arrow_lat[0], 0.0, arrow_km]]), style="=0.3c+e+gblack+h0.5", pen="1.2p,black")
-    fig.text(x=arrow_lon[0], y=arrow_lat[0], text="N", justify="TC", offset="0c/-0.08c", font="8p,Helvetica-Bold,black")
+    if north_arrow:
+        arrow_km = 4.0
+        turn = np.radians(180.0 - frame["strike_deg"])        # angle of true north east of page-up (strike 146.5 -> 33.5 deg)
+        du, dv = arrow_km * np.cos(turn), arrow_km * np.sin(turn)
+        assert du > 0 and dv > 0, "the arrow layout assumes north leans east of page-up"
+        pad_km, label_km = 1.0, 2.6                           # margin round the arrow; room for the N under the tail
+        v0 = half_km - 0.5 - pad_km - dv                      # the box's east edge 0.5 km inside the frame
+        u0 = u_north + 0.5 + pad_km + du                      # the box's top edge 0.5 km inside the frame
+        box_u = [u0 - du - pad_km, u0 - du - pad_km, u0 + label_km, u0 + label_km]
+        box_v = [v0 - pad_km, v0 + dv + pad_km, v0 + dv + pad_km, v0 - pad_km]
+        box_lon, box_lat = uv_to_lonlat(frame, box_u, box_v)
+        fig.plot(x=box_lon, y=box_lat, close=True, fill="white", transparency=30)
+        arrow_lon, arrow_lat = uv_to_lonlat(frame, [u0], [v0])
+        fig.plot(data=np.array([[arrow_lon[0], arrow_lat[0], 0.0, arrow_km]]), style="=0.3c+e+gblack+h0.5", pen="1.2p,black")
+        fig.text(x=arrow_lon[0], y=arrow_lat[0], text="N", justify="TC", offset="0c/-0.08c", font="8p,Helvetica-Bold,black")
 
     # distance from Point Pinole down the left edge: the map's vertical axis is the strike frame u (true scale), so a
     # linear axis over the same box reads u directly. Asserted: GMT's own page y of the creepmeters matches the
