@@ -166,46 +166,79 @@ print(f"Oakland: centre {oz_centre:.1f} km, window {oz_lo:.1f}-{oz_hi:.1f} km, c
       f"stack {len(near)} crossings, rate {coef[1]:.2f} mm/yr, steps {np.round(coef[4:], 2)} mm (= creep_events.csv); "
       f"{len(oz_seis)} earthquakes, {len(oz_cre)} repeaters")
 
+# ----------------------------------------------------------------- column 1: the fault-parallel slip as is (= panel A)
+def zero_rows(values):
+    """fig_hovmoller.hov_zero_rows: each crossing zeroed at its first finite epoch."""
+    out = np.array(values, float)
+    for i in range(out.shape[0]):
+        finite = np.where(np.isfinite(out[i]))[0]
+        if len(finite):
+            out[i] -= out[i, finite[0]]
+    return out
+
+
+fp_zeroed = zero_rows(fp_matrix)
+FP_LIM = 80.0                                    # fig_hovmoller hov_lim["F"]: panel A's +/-80 mm, Crameri vik
+for sec in (OAK, TULE):
+    sec["fp"], _, _ = hovmoller(fp_zeroed, sec["w_lo"], sec["w_hi"])    # same 6-day grid as column 2
+
 # ----------------------------------------------------------------- drawing
 SYM, green, orange = f1.SYM, f1.green, f1.orange
-HEAD = "15p,Helvetica"
-hov_w, stack_w, frame_h = 3.5, 2.6, 1.75
-gap_hs, row_gap = 0.75, 0.8
+SEIS_SCALE = 0.5                                 # Dani, 9 Dec: earthquakes half Fig 1B's size
+col_w = (3.25, 3.25, 2.6)                        # Hovmoller, Hovmoller, stack (in)
+col_gap = (0.75, 0.75)                           # each holds the colour bar right of a Hovmoller
+frame_h, row_gap = 2.05, 0.15
+col_x = (0.0, col_w[0] + col_gap[0], col_w[0] + col_gap[0] + col_w[1] + col_gap[1])
+REFS = {"insar": "OPERA DISP-S1 (Staniewicz et al. 2026)", "seis": "NCAeqDD (Waldhauser & Schaff 2008)",
+        "cre": "Taira (2026)"}
+assert all(set(sec["cre"].cat) == {"Taira26"} for sec in (OAK, TULE)), "a repeater from another catalogue: update REFS"
 
 
-def draw_row(fig, sec, letters, last_row, tmp):
-    # hovmoller (origin = its bottom-left)
-    cpt = utils.write_cpt(os.path.join(tmp, f"hov_{sec['name'][:3]}.cpt"), "Reds", sec["vmin"], sec["vmax"])
+def letter(fig, text):
+    fig.text(position="TL", text=text, offset="0.06i/-0.06i", font="15p,Helvetica-Bold", fill="white", clearance="0.03i")
+
+
+def draw_row(fig, sec, letters, bottom_row, tmp):
+    """One section, three columns; the origin is the row's bottom-left (column 1) on entry and on exit."""
+    xa = "xa2f1" if bottom_row else "xf1"
     region = [t0, t1, sec["w_lo"], sec["w_hi"]]
-    proj = f"X{hov_w}i/-{frame_h}i"
-    xf = "xa2f1+lYear" if last_row else "xf1"
-    fig.basemap(region=region, projection=proj, frame=["WStr", xf, "ya5f1"])
+    proj = f"X{col_w[0]}i/-{frame_h}i"
+    # 1) fault-parallel slip as is
+    cpt_fp = os.path.join(tmp, "fp_vik.cpt")
+    pygmt.makecpt(cmap="vik", series=[-FP_LIM, FP_LIM], output=cpt_fp, continuous=True)
+    fig.basemap(region=region, projection=proj, frame=["WStr" if bottom_row else "Wstr", xa, "ya5f1+lDistance to PPT (km)"])
+    fig.grdimage(grid=sec["fp"], cmap=cpt_fp, nan_transparent=True)
+    fig.basemap(region=region, projection=proj, frame=["WStr" if bottom_row else "Wstr", xa, "ya5f1"])
+    letter(fig, letters[0])
+    f1.colorbar(fig, frame_h - 0.4, cmap=cpt_fp, position=f"x{col_w[0] + 0.08:.2f}i/0i+w{frame_h - 0.4:.2f}i/0.1i+jBL", frame="xa40f20")
+    fig.text(position="TR", text="mm", justify="LB", offset="0.06i/-0.17i", font="13p,Helvetica", no_clip=True)
+    fig.text(position="LM", text=sec["name"], angle=90, justify="CB", offset="-0.95i/0i", font="17p,Helvetica-Bold", no_clip=True)
+    # 2) slip above the inter-event rate (Fig 1B), earthquakes, repeaters, stacked crossings
+    fig.shift_origin(xshift=f"{col_x[1]:.2f}i")
+    proj = f"X{col_w[1]}i/-{frame_h}i"
+    cpt = utils.write_cpt(os.path.join(tmp, f"hov_{sec['name'][:3]}.cpt"), "Reds", sec["vmin"], sec["vmax"])
+    fig.basemap(region=region, projection=proj, frame=["wStr" if bottom_row else "wstr", xa, "ya5f1"])
     fig.grdimage(grid=sec["hov"], cmap=cpt, nan_transparent=True)
     s = sec["seis"]
-    fig.plot(x=s.YYYY.values, y=s.km.values, style="c", size=SYM * (0.05 + 0.05 * np.clip(s.Mag.values, 0, 5)),
-             fill=s.Depth.values, cmap=f1.cpt_dep, pen=f"{0.3 * SYM:.2f}p,white")
-    fig.plot(x=sec["cre"].YYYY.values, y=sec["cre"].km.values, style=f"s{0.16 * SYM:.3f}c", fill="white", pen=f"{0.6 * SYM:.2f}p,black")
+    fig.plot(x=s.YYYY.values, y=s.km.values, style="c", size=SEIS_SCALE * SYM * (0.05 + 0.05 * np.clip(s.Mag.values, 0, 5)),
+             fill=s.Depth.values, cmap=f1.cpt_dep, pen=f"{0.25 * SYM:.2f}p,white")
+    fig.plot(x=sec["cre"].YYYY.values, y=sec["cre"].km.values, style=f"s{SEIS_SCALE * 0.16 * SYM:.3f}c", fill="white",
+             pen=f"{0.5 * SYM:.2f}p,black")
     for edge in sec["band"]:
         fig.plot(x=[t0, t1], y=[edge, edge], pen=f"{0.7 * SYM:.2f}p,gray25,6_4")
-    fig.basemap(region=region, projection=proj, frame=["WStr", "xa2f1" if last_row else "xf1", "ya5f1"])
-    fig.text(position="TL", text="Distance from Point Pinole (km)", justify="BL", offset="-0.5i/0.05i", font="13p,Helvetica", no_clip=True)
-    fig.text(position="TL", text=f"@%Helvetica-Bold%{letters[0]}@%%  {sec['name']}: slip above the inter-event rate", justify="BL",
-             offset="-0.5i/0.33i", font=HEAD, no_clip=True)
-    # its colour bar: vertical, right of the frame, unit above (horizontal text only)
-    cb_len = frame_h - 0.35
-    f1.colorbar(fig, cb_len, cmap=cpt, position=f"x{hov_w + 0.08:.2f}i/0i+w{cb_len:.2f}i/0.1i+jBL",
+    fig.basemap(region=region, projection=proj, frame=["wStr" if bottom_row else "wstr", xa, "ya5f1"])
+    letter(fig, letters[1])
+    f1.colorbar(fig, frame_h - 0.4, cmap=cpt, position=f"x{col_w[1] + 0.08:.2f}i/0i+w{frame_h - 0.4:.2f}i/0.1i+jBL",
                 frame=f"xa{10 if sec['vmax'] > 25 else 5}f5")
-    fig.text(position="TR", text="mm", justify="LB", offset="0.06i/-0.27i", font="13p,Helvetica", no_clip=True)   # above the bar top
-
-    # stack, right of the Hovmoller
-    fig.shift_origin(xshift=f"{hov_w + gap_hs:.2f}i")
+    fig.text(position="TR", text="mm", justify="LB", offset="0.06i/-0.17i", font="13p,Helvetica", no_clip=True)
+    # 3) the stack and its joint model (Fig 1E)
+    fig.shift_origin(xshift=f"{col_x[2] - col_x[1]:.2f}i")
     ok = np.isfinite(sec["mean"])
-    top = float(np.nanmax(sec["mean"] + sec["std"])) * 1.3
+    top = float(np.nanmax(sec["mean"] + sec["std"])) * 1.35
     region_s = [t0, t1, -3, top]
-    proj_s = f"X{stack_w}i/{frame_h}i"
-    tick = 20 if top > 50 else 10
-    xs = "xa2f1" if last_row else "xf1"                 # "Year" once, under the Hovmoller
-    fig.basemap(region=region_s, projection=proj_s, frame=["ESrt" if last_row else "Esrt", xs, f"ya{tick}"])
+    proj_s = f"X{col_w[2]}i/{frame_h}i"
+    frame_s = ["ESrt" if bottom_row else "Esrt", xa, f"ya{20 if top > 50 else 10}"]
+    fig.basemap(region=region_s, projection=proj_s, frame=frame_s)
     fig.plot(x=np.r_[dates[ok], dates[ok][::-1]], y=np.r_[(sec["mean"] + sec["std"])[ok], (sec["mean"] - sec["std"])[ok][::-1]],
              fill="gray@55", close=True)
     for step_epoch in sec["step_epochs"]:
@@ -213,15 +246,15 @@ def draw_row(fig, sec, letters, last_row, tmp):
     fig.plot(x=dates[ok], y=sec["mean"][ok], pen=f"{0.9 * SYM:.2f}p,black")
     fig.plot(x=dates, y=sec["inter"], pen=f"{1.2 * SYM:.2f}p,{green}")
     fig.plot(x=dates, y=sec["event"], pen=f"{1.2 * SYM:.2f}p,{orange}")
-    fig.basemap(region=region_s, projection=proj_s, frame=["ESrt" if last_row else "Esrt", "xa2f1" if last_row else "xf1", f"ya{tick}"])
-    fig.text(position="TL", text=f"@%Helvetica-Bold%{letters[1]}@%%  {sec['name']} stack (mm)", justify="BL", offset="0i/0.33i",
-             font=HEAD, no_clip=True)
+    fig.basemap(region=region_s, projection=proj_s, frame=frame_s)
     spec = f1.write_spec(os.path.join(tmp, f"stack_{sec['name'][:3]}.txt"), [
         f"S 0.15i - 0.27i - {0.9 * SYM:.2f}p,black 0.34i InSAR stack (n = {sec['n']})",
         f"S 0.15i - 0.27i - {1.2 * SYM:.2f}p,{green} 0.34i Inter-event {sec['secular']:.1f} mm/yr",
         f"S 0.15i - 0.27i - {1.2 * SYM:.2f}p,{orange} 0.34i {len(sec['steps'])} events (sum {np.sum(sec['steps']):.0f} mm)"])
     with pygmt.config(FONT_ANNOT_PRIMARY="12p,Helvetica"):
-        fig.legend(spec=spec, position="JTL+jTL+o0.02i/0.02i", box=False)
+        fig.legend(spec=spec, position="JTL+jTL+o0.25i/0.02i", box=False)
+    letter(fig, letters[2])
+    fig.shift_origin(xshift=f"-{col_x[2]:.2f}i")
 
 
 def main():
@@ -229,24 +262,35 @@ def main():
     pygmt.config(**f1.GMT_FONT, MAP_FRAME_TYPE="plain", MAP_TICK_LENGTH_PRIMARY="4p", MAP_LABEL_OFFSET="6p", MAP_ANNOT_OFFSET="4p")
     fig = pygmt.Figure()
     with tempfile.TemporaryDirectory() as tmp:
-        # bottom row first (Oakland), origin at its Hovmoller's bottom-left
-        draw_row(fig, OAK, ("D", "E"), True, tmp)
-        # the shared key, under the Oakland stack (origin is now that stack's bottom-left)
+        # bottom row first: Tule Pond (D, E, F); origin = its column 1 bottom-left
+        draw_row(fig, TULE, ("D", "E", "F"), True, tmp)
+        # shared x label, once, under the middle column; then the data key with the sources
+        fig.shift_origin(xshift=f"{col_x[1]:.2f}i")
+        fig.text(position="BC", text="Year", justify="TC", offset="0i/-0.42i", font="16p,Helvetica", no_clip=True,
+                 region=[t0, t1, 0, 1], projection=f"X{col_w[1]}i/{frame_h}i")
+        fig.shift_origin(xshift=f"-{col_x[1]:.2f}i")
         key = f1.write_spec(os.path.join(tmp, "key.txt"), [
-            f"S 0.15i c {0.13 * SYM / 2.54:.3f}i - {0.6 * SYM:.2f}p,black 0.3i Earthquakes",
-            f"S 0.15i s {0.16 * SYM / 2.54:.3f}i white {0.6 * SYM:.2f}p,black 0.3i Repeaters",
-            f"S 0.15i - 0.27i - {0.7 * SYM:.2f}p,gray25,6_4 0.34i Stacked"], ncol=3)
+            f"S 0.15i - 0.27i - {0.9 * SYM:.2f}p,black 0.34i InSAR: {REFS['insar']}",
+            f"S 0.15i c {SEIS_SCALE * 0.2 * SYM / 2.54:.3f}i - {0.5 * SYM:.2f}p,black 0.3i Earthquakes: {REFS['seis']}",
+            f"S 0.15i s {SEIS_SCALE * 0.16 * SYM / 2.54:.3f}i white {0.5 * SYM:.2f}p,black 0.3i Repeaters: {REFS['cre']}",
+            f"S 0.15i - 0.27i - {0.7 * SYM:.2f}p,gray25,6_4 0.34i Stacked crossings"], ncol=2)
         with pygmt.config(FONT_ANNOT_PRIMARY="12p,Helvetica"):
-            fig.legend(spec=key, position="x-0.1i/-0.42i+jTL+w3.7i", box=False)
-        f1.bar_h(fig, 1.3, f1.cpt_dep, 0.0, -0.8, "xa4f2", annot_pt=12, label_pt=12)
-        fig.text(x=t0, y=-3, text="Earthquake depth (km)", justify="LM", offset="1.4i/-0.87i", font="12p,Helvetica", no_clip=True)
-        # top row (Tule Pond)
-        fig.shift_origin(xshift=f"-{hov_w + gap_hs:.2f}i", yshift=f"{frame_h + row_gap:.2f}i")
-        draw_row(fig, TULE, ("B", "C"), False, tmp)
+            fig.legend(spec=key, position="x-0.3i/-0.72i+jTL+w8.8i", box=False)
+        f1.bar_h(fig, 1.4, f1.cpt_dep, col_x[2] + 0.25, -1.08, "xa4f2", annot_pt=12, label_pt=12)
+        fig.text(position="BL", text="Earthquake depth (km)", justify="LM", offset=f"{col_x[2] + 1.75:.2f}i/-1.15i", font="12p,Helvetica",
+                 no_clip=True, region=[0, 1, 0, 1], projection=f"X{col_w[2]}i/{frame_h}i")
+        # top row: Oakland (A, B, C), with the column titles
+        fig.shift_origin(yshift=f"{frame_h + row_gap:.2f}i")
+        draw_row(fig, OAK, ("A", "B", "C"), False, tmp)
+        for x, w, title in zip(col_x, col_w, ("Fault-parallel slip", "Slip above the inter-event rate", "InSAR stack")):
+            fig.shift_origin(xshift=f"{x:.2f}i")
+            fig.text(position="TC", text=title, justify="BC", offset="0i/0.1i", font="16p,Helvetica-Bold", no_clip=True,
+                     region=[0, 1, 0, 1], projection=f"X{w}i/{frame_h}i")
+            fig.shift_origin(xshift=f"-{x:.2f}i")
         for ext in ("png", "pdf"):
-            fig.savefig(str(f1.out_path(f"zoom_tulepond_oakland.{ext}")), dpi=f1.DPI, transparent=False, crop="+gwhite",
+            fig.savefig(str(f1.out_path(f"zoom_oakland_tulepond.{ext}")), dpi=f1.DPI, transparent=False, crop="+gwhite",
                         anti_alias=True, show=False)
-    print("written:", f1.out_path("zoom_tulepond_oakland.png"))
+    print("written:", f1.out_path("zoom_oakland_tulepond.png"))
 
 
 if __name__ == "__main__":
