@@ -1,20 +1,17 @@
-"""AGU 2026 talk: schematic of the step detector of notebook 04 (section 4), for the slide
+"""AGU 2026 talk: schematic of the alignment-array event detector (notebook 11, section 6), for the slide
 "SSEs at the HRKT alignment array since the 1980s".
 
-Dani, 9 Dec: "I need the scheme for the 3 mean before and after to find the steps" (her sketch: three points on a
-lower level, three on a higher level with a step between them, and below them a spike at the step). A schematic for
-the talk only (Science's AI rules cover the manuscript, not talks).
+Dani, 9 Dec: "can you do me a schematic for the detector to go on this slide"; later the same day, after learning that
+the array and InSAR detectors differ: "give me the corrected schematic". This is the ARRAY detector (paper Methods M8);
+the InSAR detector (notebook 04, 3 acquisitions before / 3 after) is fig_step_detector_schematic.py. Restored from
+commit 2086a6c, where it was first drawn. A schematic for the talk only (Science's AI rules cover the manuscript).
 
-What it shows (notebook 04, step_statistic and detect): after the rate and annual cycle are removed, the step
-statistic at every gap between acquisitions is the mean of the next win_n = 3 residuals minus the mean of the previous
-3. Gaps where it exceeds k_sigma = 3 robust standard deviations of the statistic are flagged; flags closer than
-merge_yr are one event and the largest statistic is kept. Top: the residuals, with the two 3-point means at the step.
-Bottom: the statistic at every gap (computed here from the drawn points with the same formula) and the threshold.
-The points are drawn by hand to show the rule, not data: no axis numbers. The threshold height is schematic.
+What it shows (notebook 11 section 6): the surveys of the bimonthly era; each survey interval's step is compared with
+the step the inter-event rate predicts over that interval (dashed line, rate x interval length); an interval whose
+step exceeds that by more than 6 mm is an event window (shaded, the array detections' colour on the slide), and the
+onset is equally likely anywhere inside it. The points are drawn by hand to show the rule, not data: no axis numbers.
 
-Replaces the 9 Dec first version (notebook 11's single-interval excess rule), which was the wrong detector.
-
-Run from the repo root:  python talk_agu2026/fig_aa_detector_schematic.py
+Run from the repo root:  python talk_agu2026/fig_aa_detector_schematic.py   (writes aa_detector_schematic.png/pdf)
 """
 import os
 import sys
@@ -25,77 +22,46 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import talk_style as ts
 
-INK = "#1f3b57"                 # the slide's dark blue (Dani's sketch)
-MEAN_BEFORE = "#2f6db3"
-MEAN_AFTER = "#d55e00"
+ARRAY_BLUE = "#2f6db3"          # the slide's alignment-array blue
+WINDOW_BLUE = "#c6dbef"         # the slide's shaded array detections
 PT = 12
-WIN_N = 3                       # notebook 04 win_n: acquisitions on each side of the gap
 
 plt.rcParams.update({"font.family": "Arial", "font.size": PT, "axes.linewidth": 1.0})
 
-# hand-placed residuals (rate and annual cycle removed) at equally spaced acquisitions, one step between 5 and 6
-t = np.arange(12, dtype=float)
-residual = np.array([0.15, -0.25, 0.2, -0.1, 0.3, -0.2, 2.75, 3.2, 2.85, 3.1, 2.8, 3.15])
-step_gap = 6                    # the step lies between acquisition 5 and 6
+# hand-placed survey times (about every two months) and slips: a slope (the inter-event rate), small scatter, one step
+rate = 1.0                                               # slip per time unit, schematic
+t = np.array([0.0, 1.0, 2.1, 3.0, 4.0, 5.1, 6.0, 7.0, 8.1, 9.0])
+scatter = np.array([0.0, 0.35, -0.25, 0.2, -0.1, 0.25, -0.2, 0.3, -0.15, 0.1])
+event_after = 4                                          # the step falls between surveys 4 and 5
+step = 5.0
+u = rate * t + scatter + np.where(np.arange(t.size) > event_after, step, 0.0)
 
+fig, ax = plt.subplots(figsize=(3.9, 2.9))
+t0, t1 = t[event_after], t[event_after + 1]
+ax.axvspan(t0, t1, color=WINDOW_BLUE, zorder=0)
+# expected step over the interval from the inter-event rate: the rate line from the survey before the window
+t_line = np.array([t0 - 0.6, t1 + 0.6])
+ax.plot(t_line, u[event_after] + rate * (t_line - t0), ls="--", color="0.35", lw=1.3, zorder=1)
+ax.plot(t, u, "-o", color=ARRAY_BLUE, lw=1.4, ms=6, mec="white", mew=0.8, zorder=3)
+# observed minus expected at the survey after the window
+expected = u[event_after] + rate * (t1 - t0)
+ax.annotate("", xy=(t1 + 0.28, u[event_after + 1]), xytext=(t1 + 0.28, expected),
+            arrowprops=dict(arrowstyle="<->", color="black", lw=1.3, shrinkA=0, shrinkB=0))
+ax.text(t1 + 0.45, 0.5 * (expected + u[event_after + 1]), "Step above\ninter-event rate\n> 6 mm", va="center",
+        ha="left", fontsize=PT)
+ax.text(0.5 * (t0 + t1), u.max() + 1.6, "Event\nwindow", ha="center", va="top", fontsize=PT, color="black")
+ax.text(-0.4, u.max() + 0.2, "Surveys every\n~2 months", ha="left", va="top", fontsize=PT, color=ARRAY_BLUE)
+ax.text(t1 + 0.45, expected - 0.55, "Inter-event rate", ha="left", va="top", fontsize=PT - 1, color="0.35")
 
-def step_statistic(dates, values, n_window):
-    """notebook 04 step_statistic: mean of the next n_window values minus the mean of the previous n_window."""
-    gaps, stats = [], []
-    for i in range(n_window, len(dates) - n_window + 1):
-        gaps.append(0.5 * (dates[i - 1] + dates[i]))
-        stats.append(values[i:i + n_window].mean() - values[i - n_window:i].mean())
-    return np.array(gaps), np.array(stats)
-
-
-gap_t, stat = step_statistic(t, residual, WIN_N)
-peak = int(np.argmax(stat))
-assert np.isclose(gap_t[peak], 0.5 * (t[step_gap - 1] + t[step_gap])), "the statistic does not peak at the drawn step"
-threshold = 2.2                 # schematic height of 3 robust sigma: only the peak gap and none of its neighbours above
-assert stat[peak] > threshold and np.sort(stat)[-2] < threshold, "threshold should pass the peak only"
-
-fig, (ax, ax_s) = plt.subplots(2, 1, figsize=(3.9, 3.6), sharex=True, gridspec_kw=dict(height_ratios=[1.5, 1], hspace=0.25))
-
-# top: residuals, the 3 before and 3 after the step highlighted with their means
-before = slice(step_gap - WIN_N, step_gap)
-after = slice(step_gap, step_gap + WIN_N)
-others = np.ones(t.size, bool)
-others[before] = False
-others[after] = False
-ax.plot(t[others], residual[others], "o", color="0.7", ms=6, zorder=2)
-ax.plot(t[before], residual[before], "o", color=INK, ms=7, mec="white", mew=0.8, zorder=3)
-ax.plot(t[after], residual[after], "o", color=INK, ms=7, mec="white", mew=0.8, zorder=3)
-mean_b, mean_a = residual[before].mean(), residual[after].mean()
-ax.plot([t[before][0] - 0.35, t[before][-1] + 0.35], [mean_b, mean_b], color=MEAN_BEFORE, lw=2.4, zorder=1)
-ax.plot([t[after][0] - 0.35, t[after][-1] + 0.35], [mean_a, mean_a], color=MEAN_AFTER, lw=2.4, zorder=1)
-ax.text(t[before][1], mean_b - 0.75, "Mean of 3\nbefore", ha="center", va="top", color=MEAN_BEFORE, fontsize=PT)
-ax.text(t[after][1], mean_a + 0.75, "Mean of 3 after", ha="center", va="bottom", color=MEAN_AFTER, fontsize=PT)
-gap_x = gap_t[peak]
-ax.annotate("", xy=(gap_x, mean_a), xytext=(gap_x, mean_b),
-            arrowprops=dict(arrowstyle="<->", color="black", lw=1.2, shrinkA=0, shrinkB=0))
-ax.set_ylim(-2.0, 5.0)
-ax.text(-0.6, 5.0, "Residual (rate + annual removed)", ha="left", va="bottom", fontsize=PT)
-
-# bottom: the statistic at every gap, with the threshold
-ax_s.vlines(gap_t, 0, stat, color="0.6", lw=1.6)
-ax_s.vlines(gap_t[peak], 0, stat[peak], color=INK, lw=2.4)
-ax_s.axhline(0, color="black", lw=1.0)
-ax_s.axhline(threshold, color="0.35", ls="--", lw=1.2)
-ax_s.text(11.4, threshold + 0.15, "3σ", ha="right", va="bottom", fontsize=PT, color="0.35")
-ax_s.text(gap_t[peak] + 0.3, stat[peak], "Step detected", ha="left", va="center", fontsize=PT, color=INK)
-ax_s.set_ylim(-0.4, stat.max() + 0.6)
-ax_s.text(-0.6, stat.max() + 0.6, "After minus before", ha="left", va="bottom", fontsize=PT)
-
-for a in (ax, ax_s):
-    a.set_xticks([])
-    a.set_yticks([])
-    for side in ("top", "right"):
-        a.spines[side].set_visible(False)
-ax.spines["bottom"].set_visible(False)
-ax_s.spines["bottom"].set_visible(False)        # the zero line is drawn instead
-ax_s.set_xlim(-0.6, 11.6)
-ax_s.set_xlabel("Time", fontsize=PT)
-fig.subplots_adjust(left=0.04, right=0.98, top=0.92, bottom=0.08)
+ax.set_xlim(-0.6, 10.6)
+ax.set_ylim(-1.2, u.max() + 1.8)
+ax.set_xticks([])
+ax.set_yticks([])
+for side in ("top", "right"):
+    ax.spines[side].set_visible(False)
+ax.set_xlabel("Time", fontsize=PT)
+ax.text(-0.6, u.max() + 1.8, "Slip", ha="left", va="bottom", fontsize=PT)   # horizontal y label (no vertical text)
+fig.tight_layout()
 for ext in ("png", "pdf"):
-    fig.savefig(ts.out_path(f"step_detector_schematic.{ext}"), dpi=ts.DPI, transparent=False, facecolor="white")
-print("Saved to:", ts.out_path("step_detector_schematic.png"))
+    fig.savefig(ts.out_path(f"aa_detector_schematic.{ext}"), dpi=ts.DPI, transparent=False, facecolor="white")
+print("Saved to:", ts.out_path("aa_detector_schematic.png"))
