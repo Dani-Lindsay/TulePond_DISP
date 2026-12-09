@@ -170,6 +170,17 @@ def step_and_slip(fig):
     fig.plot(x=basin_km, y=basin_km_depth, pen="3p,white")
     fig.text(x=float(basin_km[0]) + 0.1, y=float(basin_km_depth[0]) - 0.04, text="Basin base (SFSVM)", justify="LB",
              font=f"{PT_ANNOT}p,Helvetica,white")
+    # Dani, 9 Dec: basement from the Alameda Creek seismic profile, drawn only where the line crosses the fault.
+    # Williams et al. 2005 (GRL, doi:10.1029/2005GL023113) p. 2: basal reflector F (top of Franciscan, west of the
+    # fault) "at about 500 m depth"; a gravity profile coincident with the seismic line gives "flat-lying basement
+    # ... at roughly 460 to 500 m depth, with little or no change in basement depth ... across the fault".
+    seis_top_km, seis_bottom_km = 0.46, 0.50
+    creek_km = f2.km_of(np.array([lat for _, lat in f2.alameda_creek_trace_lonlat]))
+    creek_lo, creek_hi = float(creek_km.min()), float(creek_km.max())
+    fig.plot(x=[creek_lo, creek_hi, creek_hi, creek_lo], y=[seis_top_km, seis_top_km, seis_bottom_km, seis_bottom_km],
+             fill="white", pen="0.6p,black", close=True)
+    fig.text(x=creek_lo - 0.12, y=0.5 * (seis_top_km + seis_bottom_km) - 0.02, text="Seismic line", justify="RM",
+             font=f"{PT_ANNOT}p,Helvetica,white")
     fig.text(x=km_view[1] - 0.25, y=hatch_top - 0.03, text=f"Forward-model depth {1e3 * hatch_top:.0f}-{1e3 * hatch_bottom:.0f} m",
              justify="RB", font=f"{PT_ANNOT}p,Helvetica,white")          # right end: clear of the basin line
     fig.basemap(region=region_l, projection=proj_l, frame=["WSrt", "xa2f1", "ya0.5f0.25"])
