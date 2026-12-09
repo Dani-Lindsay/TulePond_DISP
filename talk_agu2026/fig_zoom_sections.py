@@ -1,0 +1,253 @@
+"""Talk figure: Fig 1B/E-style zooms of the two sections with InSAR-detected events, Tule Pond above Oakland (AGU 2026).
+
+Dani, 9 Dec: for the "Five slow slip events" slide, beside the whole-fault fault-parallel Hovmoller (hov_fp_slot,
+panel A): one row per section, the slip above the inter-event rate (as paper Fig 1B) and the stack with its joint
+model (as Fig 1E).
+  Tule Pond (B, C): exactly paper Fig 1B/E (notebook 04's fig1_inputs.npz): window 48.4-68.4 km, 90 % band stack
+      (dashed lines), five steps. The Hovmoller is recomputed here with notebook 04's code and asserted equal to
+      fig1_inputs' grid, which checks the code used for Oakland.
+  Oakland (D, E): the same recipe on notebook 04's positive-control section COZ1 (TulePond_filepaths segments, centre
+      lat 37.75): a 20 km window centred on the section centre (Tule Pond's window is also 20 km), the slip above each
+      crossing's inter-event rate with the three COZ1 onset windows left out of the fit (04 cell 18 with COZ1's
+      windows), colour limit by 04's rule (99.5th percentile, floor -0.2 x), and the stack 04 detected the COZ1
+      events on (crossings within +/-2 km of the section centre, dashed lines), with the joint model at the three
+      COZ1 step epochs; its step amplitudes are asserted equal to creep_events.csv.
+Earthquakes: NCEDC DD within 2 km of the trace (as the talk Fig 1); repeaters: Taira GEN3 + Waldhauser (04 cell 28),
+asserted equal to fig1_inputs in the Tule Pond window. Reads the working data root only; never FROZEN_*.
+Run (repo root):
+    PATH=~/miniforge3/envs/opera_disp_feb13/bin:$PATH TULEPOND_DATA_DIR=~/work/proj_TulePond_DISP \
+        python talk_agu2026/fig_zoom_sections.py
+"""
+import os
+import sys
+import warnings
+
+import numpy as np
+import pandas as pd
+import xarray as xr
+import pygmt
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import fig1_split as f1                      # Fig 1 inputs, catalogue, colours, legend/colour-bar helpers (no drawing on import)
+import creep_profiles as cp
+import insar_utils as utils
+from TulePond_filepaths import common_paths, paths_out, segments
+
+out03, out04 = paths_out["03_creep_timeseries"], paths_out["04_event_detection"]
+assert "FROZEN_" not in out03 and "FROZEN_" not in out04
+
+# ----------------------------------------------------------------- notebook 04 cell 6: fp_ts, rows south -> north
+fp_ts = cp.read_creep_ts(os.path.join(out03, "fp_ts.csv")).sort_index()
+lats = fp_ts.index.values
+dates = fp_ts.columns.values.astype(float)
+fp_matrix = fp_ts.values
+t0, t1 = float(dates.min()), float(dates.max())
+to_km = utils.lat_to_km_map(common_paths["fault_profiles"])
+km = to_km(lats)
+events = pd.read_csv(os.path.join(out04, "creep_events.csv"))
+stack_half_km = 2.0                          # 04 cell 4
+neg_floor_frac = 0.2                         # 04 cell 4
+half_window_km = 10.0                        # 04 SEGS: Tule Pond's window half-width (km)
+
+
+def slip_above_rate(windows):
+    """04 cell 18: per crossing, constant + rate + annual fitted to the epochs outside the onset windows (one ramp
+    column per window absorbs each step), and the constant, rate and annual subtracted; unsmoothed."""
+    columns = [np.ones_like(dates), dates, np.sin(2 * np.pi * dates), np.cos(2 * np.pi * dates)]
+    for start, end in windows:
+        columns.append(np.clip((dates - start) / (end - start), 0, 1))
+    design = np.column_stack(columns)
+    inter_event = np.ones_like(dates, dtype=bool)
+    for start, end in windows:
+        inter_event &= ~((dates >= start) & (dates <= end))
+    out = np.full_like(fp_matrix, np.nan)
+    for i in range(fp_matrix.shape[0]):
+        ok = np.isfinite(fp_matrix[i]) & inter_event
+        if ok.sum() < 10:                    # 04: min_inter_event_epochs
+            continue
+        coef = np.linalg.lstsq(design[ok], fp_matrix[i][ok], rcond=None)[0]
+        out[i] = fp_matrix[i] - np.dot(design[:, :4], coef[:4])
+    return out
+
+
+def hovmoller(raw, w_lo, w_hi):
+    """04 cell 30 b): 100 m rows from w_lo, the nearest real epoch at each 6-day node (blank beyond 9 d)."""
+    in_window = (km >= w_lo) & (km <= w_hi)
+    order = np.argsort(km[in_window])
+    grid = np.arange(w_lo, w_hi + 0.05, 0.1)
+    rows = np.full((grid.size, raw.shape[1]), np.nan)
+    index = np.round((km[in_window][order] - grid[0]) / 0.1).astype(int)
+    on = (index >= 0) & (index < grid.size)
+    rows[index[on]] = raw[in_window][order][on]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        vmax = max(float(np.nanpercentile(raw[in_window], 99.5)), 1.0)
+    t_regular = np.arange(t0, t1 + 1e-9, 6.0 / 365.25)
+    nearest = np.array([int(np.argmin(np.abs(dates - t))) for t in t_regular])
+    hov = rows[:, nearest]
+    hov[:, np.abs(t_regular - dates[nearest]) > 9.0 / 365.25] = np.nan
+    return xr.DataArray(hov, coords={"y": grid, "x": t_regular}, dims=("y", "x")), -neg_floor_frac * vmax, vmax
+
+
+def repeaters():
+    """04 cell 28: Taira GEN3 + Waldhauser repeaters within 2 km of the trace over the InSAR period, km along."""
+    x_fault = pd.read_csv(common_paths["fault_profiles"])
+    cre = pd.concat([utils.load_cre_taira(common_paths["CRE_Taira"]), utils.load_cre_waldhauser(common_paths["CRE_Wald"])],
+                    ignore_index=True).dropna(subset=["YYYY", "Lon", "Lat", "Mag"])
+    west, south, east, north = common_paths["aoi_bbox"]
+    cre = cre[(cre.Lon >= west) & (cre.Lon <= east) & (cre.Lat >= south) & (cre.Lat <= north)]
+    cre = utils.project_to_fault(cre, x_fault)
+    cre = cre[(cre.dist_fault_km.abs() <= f1.seis_max_dist_km) & (cre.YYYY >= t0) & (cre.YYYY <= t1)].copy()
+    cre["km"] = to_km(cre["ft_lat"].values)
+    return cre
+
+
+def split_model(model, step_epochs):
+    """04 cell 30: the epochs either side of each step drawn as 'event' (orange), the rest 'inter-event' (green)."""
+    is_event = np.zeros(dates.size, bool)
+    for step_epoch in step_epochs:
+        j = int(np.searchsorted(dates, step_epoch))
+        if 0 < j < dates.size:
+            is_event[j] = True
+    wide = is_event.copy()
+    wide[1:] |= is_event[:-1]
+    wide[:-1] |= is_event[1:]
+    return np.where(is_event, np.nan, model), np.where(wide, model, np.nan)
+
+
+cre_all = repeaters()
+dd = f1.dd
+
+# ----------------------------------------------------------------- Tule Pond: paper Fig 1B/E, checked
+tp = events[events.segment == "TULEPOND"].sort_values("onset_lo")
+tp_windows = list(zip(tp.onset_lo, tp.onset_hi))
+tp_hov, tp_vmin, tp_vmax = hovmoller(slip_above_rate(tp_windows), f1.w_lo, f1.w_hi)
+assert np.allclose(tp_hov.values, f1.grid_hov.values, equal_nan=True, atol=1e-9), "Tule Pond Hovmoller differs from fig1_inputs"
+assert np.isclose(tp_vmax, f1.vmax) and np.isclose(tp_vmin, f1.vmin)
+tp_cre = cre_all[(cre_all.km >= f1.w_lo) & (cre_all.km <= f1.w_hi)]
+assert np.allclose(np.sort(tp_cre.YYYY.values), np.sort(f1.cre_window.YYYY.values)), "repeaters differ from fig1_inputs"
+tp_inter, tp_event = split_model(f1.model_full, f1.step_epochs_tulepond)
+assert np.array_equal(np.isnan(tp_inter), np.isnan(np.where(f1.is_event_epoch, np.nan, f1.model_full)))
+TULE = dict(name="Tule Pond", hov=tp_hov, vmin=tp_vmin, vmax=tp_vmax, w_lo=f1.w_lo, w_hi=f1.w_hi,
+            band=(f1.band_lo, f1.band_hi), cre=tp_cre, seis=f1.seis_window,
+            mean=f1.band_main_stack["mean"], std=f1.band_main_stack["std"], n=f1.stack_n_label,
+            secular=f1.band_main_stack["secular"], steps=f1.band_main_stack["steps"], inter=tp_inter, event=tp_event,
+            step_epochs=f1.step_epochs_tulepond)
+print(f"Tule Pond: Hovmoller equals fig1_inputs; colour {tp_vmin:.1f} to {tp_vmax:.1f} mm; band {f1.band_lo}-{f1.band_hi} km")
+
+# ----------------------------------------------------------------- Oakland: the same recipe on the COZ1 section
+oz = events[events.segment == "COZ1"].sort_values("onset_lo")
+oz_windows = list(zip(oz.onset_lo, oz.onset_hi))
+oz_centre = float(to_km([segments["COZ1"]["lat"]])[0])
+oz_lo, oz_hi = oz_centre - half_window_km, oz_centre + half_window_km
+oz_hov, oz_vmin, oz_vmax = hovmoller(slip_above_rate(oz_windows), oz_lo, oz_hi)
+# the stack 04 detected the COZ1 events on (load_stack: rows within +/-2 km with > 50 % finite epochs)
+near = cp.rows_near(fp_ts, km, oz_centre, stack_half_km + 1e-6)
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", RuntimeWarning)
+    oz_mean = np.nanmean(near.values, axis=0)
+    oz_std = np.nanstd(near.values, axis=0)
+ok = np.isfinite(oz_mean)
+oz_mean = oz_mean - oz_mean[ok][0]
+oz_steps_at = oz.onset_lo.to_numpy(float)
+coef = np.linalg.lstsq(utils.joint_design(dates[ok], oz_steps_at), oz_mean[ok], rcond=None)[0]
+assert np.allclose(coef[4:], oz.amplitude_mm.values, atol=0.006), (coef[4:], oz.amplitude_mm.values)
+oz_model = np.dot(utils.joint_design(dates, oz_steps_at), coef)
+oz_inter, oz_event = split_model(oz_model, oz_steps_at)
+oz_cre = cre_all[(cre_all.km >= oz_lo) & (cre_all.km <= oz_hi)]
+oz_seis = utils.catalog_window(dd, common_paths["fault_profiles"], t0, t1, oz_lo, oz_hi, f1.seis_max_dist_km)
+OAK = dict(name="Oakland", hov=oz_hov, vmin=oz_vmin, vmax=oz_vmax, w_lo=oz_lo, w_hi=oz_hi,
+           band=(oz_centre - stack_half_km, oz_centre + stack_half_km), cre=oz_cre, seis=oz_seis,
+           mean=oz_mean, std=oz_std, n=len(near), secular=float(coef[1]), steps=coef[4:], inter=oz_inter, event=oz_event,
+           step_epochs=oz_steps_at)
+print(f"Oakland: centre {oz_centre:.1f} km, window {oz_lo:.1f}-{oz_hi:.1f} km, colour {oz_vmin:.1f} to {oz_vmax:.1f} mm; "
+      f"stack {len(near)} crossings, rate {coef[1]:.2f} mm/yr, steps {np.round(coef[4:], 2)} mm (= creep_events.csv); "
+      f"{len(oz_seis)} earthquakes, {len(oz_cre)} repeaters")
+
+# ----------------------------------------------------------------- drawing
+SYM, green, orange = f1.SYM, f1.green, f1.orange
+HEAD = "15p,Helvetica"
+hov_w, stack_w, frame_h = 3.5, 2.6, 1.75
+gap_hs, row_gap = 0.75, 0.8
+
+
+def draw_row(fig, sec, letters, last_row, tmp):
+    # hovmoller (origin = its bottom-left)
+    cpt = utils.write_cpt(os.path.join(tmp, f"hov_{sec['name'][:3]}.cpt"), "Reds", sec["vmin"], sec["vmax"])
+    region = [t0, t1, sec["w_lo"], sec["w_hi"]]
+    proj = f"X{hov_w}i/-{frame_h}i"
+    xf = "xa2f1+lYear" if last_row else "xf1"
+    fig.basemap(region=region, projection=proj, frame=["WStr", xf, "ya5f1"])
+    fig.grdimage(grid=sec["hov"], cmap=cpt, nan_transparent=True)
+    s = sec["seis"]
+    fig.plot(x=s.YYYY.values, y=s.km.values, style="c", size=SYM * (0.05 + 0.05 * np.clip(s.Mag.values, 0, 5)),
+             fill=s.Depth.values, cmap=f1.cpt_dep, pen=f"{0.3 * SYM:.2f}p,white")
+    fig.plot(x=sec["cre"].YYYY.values, y=sec["cre"].km.values, style=f"s{0.16 * SYM:.3f}c", fill="white", pen=f"{0.6 * SYM:.2f}p,black")
+    for edge in sec["band"]:
+        fig.plot(x=[t0, t1], y=[edge, edge], pen=f"{0.7 * SYM:.2f}p,gray25,6_4")
+    fig.basemap(region=region, projection=proj, frame=["WStr", "xa2f1" if last_row else "xf1", "ya5f1"])
+    fig.text(position="TL", text="Distance from Point Pinole (km)", justify="BL", offset="-0.5i/0.05i", font="13p,Helvetica", no_clip=True)
+    fig.text(position="TL", text=f"@%Helvetica-Bold%{letters[0]}@%%  {sec['name']}: slip above the inter-event rate", justify="BL",
+             offset="-0.5i/0.33i", font=HEAD, no_clip=True)
+    # its colour bar: vertical, right of the frame, unit above (horizontal text only)
+    cb_len = frame_h - 0.35
+    f1.colorbar(fig, cb_len, cmap=cpt, position=f"x{hov_w + 0.08:.2f}i/0i+w{cb_len:.2f}i/0.1i+jBL",
+                frame=f"xa{10 if sec['vmax'] > 25 else 5}f5")
+    fig.text(position="TR", text="mm", justify="LB", offset="0.06i/-0.27i", font="13p,Helvetica", no_clip=True)   # above the bar top
+
+    # stack, right of the Hovmoller
+    fig.shift_origin(xshift=f"{hov_w + gap_hs:.2f}i")
+    ok = np.isfinite(sec["mean"])
+    top = float(np.nanmax(sec["mean"] + sec["std"])) * 1.3
+    region_s = [t0, t1, -3, top]
+    proj_s = f"X{stack_w}i/{frame_h}i"
+    tick = 20 if top > 50 else 10
+    xs = "xa2f1" if last_row else "xf1"                 # "Year" once, under the Hovmoller
+    fig.basemap(region=region_s, projection=proj_s, frame=["ESrt" if last_row else "Esrt", xs, f"ya{tick}"])
+    fig.plot(x=np.r_[dates[ok], dates[ok][::-1]], y=np.r_[(sec["mean"] + sec["std"])[ok], (sec["mean"] - sec["std"])[ok][::-1]],
+             fill="gray@55", close=True)
+    for step_epoch in sec["step_epochs"]:
+        fig.plot(x=[step_epoch, step_epoch], y=[-3, top], pen=f"{0.5 * SYM:.2f}p,{orange}@60")
+    fig.plot(x=dates[ok], y=sec["mean"][ok], pen=f"{0.9 * SYM:.2f}p,black")
+    fig.plot(x=dates, y=sec["inter"], pen=f"{1.2 * SYM:.2f}p,{green}")
+    fig.plot(x=dates, y=sec["event"], pen=f"{1.2 * SYM:.2f}p,{orange}")
+    fig.basemap(region=region_s, projection=proj_s, frame=["ESrt" if last_row else "Esrt", "xa2f1" if last_row else "xf1", f"ya{tick}"])
+    fig.text(position="TL", text=f"@%Helvetica-Bold%{letters[1]}@%%  {sec['name']} stack (mm)", justify="BL", offset="0i/0.33i",
+             font=HEAD, no_clip=True)
+    spec = f1.write_spec(os.path.join(tmp, f"stack_{sec['name'][:3]}.txt"), [
+        f"S 0.15i - 0.27i - {0.9 * SYM:.2f}p,black 0.34i InSAR stack (n = {sec['n']})",
+        f"S 0.15i - 0.27i - {1.2 * SYM:.2f}p,{green} 0.34i Inter-event {sec['secular']:.1f} mm/yr",
+        f"S 0.15i - 0.27i - {1.2 * SYM:.2f}p,{orange} 0.34i {len(sec['steps'])} events (sum {np.sum(sec['steps']):.0f} mm)"])
+    with pygmt.config(FONT_ANNOT_PRIMARY="12p,Helvetica"):
+        fig.legend(spec=spec, position="JTL+jTL+o0.02i/0.02i", box=False)
+
+
+def main():
+    import tempfile
+    pygmt.config(**f1.GMT_FONT, MAP_FRAME_TYPE="plain", MAP_TICK_LENGTH_PRIMARY="4p", MAP_LABEL_OFFSET="6p", MAP_ANNOT_OFFSET="4p")
+    fig = pygmt.Figure()
+    with tempfile.TemporaryDirectory() as tmp:
+        # bottom row first (Oakland), origin at its Hovmoller's bottom-left
+        draw_row(fig, OAK, ("D", "E"), True, tmp)
+        # the shared key, under the Oakland stack (origin is now that stack's bottom-left)
+        key = f1.write_spec(os.path.join(tmp, "key.txt"), [
+            f"S 0.15i c {0.13 * SYM / 2.54:.3f}i - {0.6 * SYM:.2f}p,black 0.3i Earthquakes",
+            f"S 0.15i s {0.16 * SYM / 2.54:.3f}i white {0.6 * SYM:.2f}p,black 0.3i Repeaters",
+            f"S 0.15i - 0.27i - {0.7 * SYM:.2f}p,gray25,6_4 0.34i Stacked"], ncol=3)
+        with pygmt.config(FONT_ANNOT_PRIMARY="12p,Helvetica"):
+            fig.legend(spec=key, position="x-0.1i/-0.42i+jTL+w3.7i", box=False)
+        f1.bar_h(fig, 1.3, f1.cpt_dep, 0.0, -0.8, "xa4f2", annot_pt=12, label_pt=12)
+        fig.text(x=t0, y=-3, text="Earthquake depth (km)", justify="LM", offset="1.4i/-0.87i", font="12p,Helvetica", no_clip=True)
+        # top row (Tule Pond)
+        fig.shift_origin(xshift=f"-{hov_w + gap_hs:.2f}i", yshift=f"{frame_h + row_gap:.2f}i")
+        draw_row(fig, TULE, ("B", "C"), False, tmp)
+        for ext in ("png", "pdf"):
+            fig.savefig(str(f1.out_path(f"zoom_tulepond_oakland.{ext}")), dpi=f1.DPI, transparent=False, crop="+gwhite",
+                        anti_alias=True, show=False)
+    print("written:", f1.out_path("zoom_tulepond_oakland.png"))
+
+
+if __name__ == "__main__":
+    main()
