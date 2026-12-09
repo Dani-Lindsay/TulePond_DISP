@@ -178,18 +178,24 @@ def zero_rows(values):
 
 
 fp_zeroed = zero_rows(fp_matrix)
-FP_LIM = 80.0                                    # fig_hovmoller hov_lim["F"]: panel A's +/-80 mm, Crameri vik
+# Dani, 9 Dec: column 1 in Fig 1B's palette (Reds, a little below zero, no blue) with a colour range per row, so the
+# Oakland steps show. Fig 1B's rule (99.5th percentile, floor -0.2x) gives Oakland -9.8 to 49.0, Tule Pond -14.3 to
+# 71.6 mm; drawn at round limits, Tule Pond -10 to 80 as Dani asked (data reach 81.9 mm).
+FP_RANGE = {"Oakland": (-10.0, 50.0, "xa10f5"), "Tule Pond": (-10.0, 80.0, "xa20f10")}
 for sec in (OAK, TULE):
-    sec["fp"], _, _ = hovmoller(fp_zeroed, sec["w_lo"], sec["w_hi"])    # same 6-day grid as column 2
+    sec["fp"], lo, hi = hovmoller(fp_zeroed, sec["w_lo"], sec["w_hi"])    # same 6-day grid as column 2
+    print(f"{sec['name']}: column 1 Fig 1B rule {lo:.1f} to {hi:.1f} mm, drawn {FP_RANGE[sec['name']][0]:.0f} to {FP_RANGE[sec['name']][1]:.0f} mm")
 
 # ----------------------------------------------------------------- drawing
 SYM, green, orange = f1.SYM, f1.green, f1.orange
 SEIS_SCALE = 0.5                                 # Dani, 9 Dec: earthquakes half Fig 1B's size
-col_w = (3.0, 3.0, 3.0)                          # Dani, 9 Dec: six equally shaped boxes (in)
-col_gap = (0.75, 0.75)                           # each holds the colour bar right of a Hovmoller
-frame_h, row_gap = 2.05, 0.35                   # gap keeps the two rows' y labels apart
+col_w = (3.3, 3.3, 3.3)                          # Dani, 9 Dec: six equally shaped boxes (in)
+col_gap = (0.3, 0.9)                             # the second holds C/F's y axis; colour bars sit under the panels
+frame_h, row_gap = 2.05, 0.7                     # the gap holds the top row's colour bars
+CM_YEAR = 2017.5                                 # where the creepmeter triangles sit on A and D
+BAR_L = 2.0                                      # colour bar length (in), centred under its panel
 col_x = (0.0, col_w[0] + col_gap[0], col_w[0] + col_gap[0] + col_w[1] + col_gap[1])
-REFS = {"insar": "OPERA DISP-S1 (Staniewicz et al. 2026)", "seis": "NCAeqDD (Waldhauser & Schaff 2008)",
+REFS = {"disp": "OPERA DISP-S1 (Staniewicz et al. 2026)", "seis": "NCAeqDD (Waldhauser & Schaff 2008)",
         "cre": "Taira (2026)"}
 assert all(set(sec["cre"].cat) == {"Taira26"} for sec in (OAK, TULE)), "a repeater from another catalogue: update REFS"
 
@@ -198,21 +204,31 @@ def letter(fig, text):
     fig.text(position="TL", text=text, offset="0.06i/-0.06i", font="15p,Helvetica-Bold", fill="white", clearance="0.03i")
 
 
+def bar_under(fig, w, cmap, frame_x, bottom_row):
+    """Horizontal colour bar centred under a panel w wide, unit to its right; below the year labels on the bottom row."""
+    f1.bar_h(fig, BAR_L, cmap, (w - BAR_L) / 2, -0.45 if bottom_row else -0.13, [frame_x, "y+lmm"], annot_pt=13, label_pt=13)
+
+
 def draw_row(fig, sec, letters, bottom_row, tmp):
     """One section, three columns; the origin is the row's bottom-left (column 1) on entry and on exit."""
     xa = "xa2f1" if bottom_row else "xf1"
     region = [t0, t1, sec["w_lo"], sec["w_hi"]]
     proj = f"X{col_w[0]}i/-{frame_h}i"
     # 1) fault-parallel slip as is
-    cpt_fp = os.path.join(tmp, "fp_vik.cpt")
-    pygmt.makecpt(cmap="vik", series=[-FP_LIM, FP_LIM], output=cpt_fp, continuous=True)
+    fp_lo, fp_hi, fp_frame = FP_RANGE[sec["name"]]
+    cpt_fp = utils.write_cpt(os.path.join(tmp, f"fp_{sec['name'][:3]}.cpt"), "Reds", fp_lo, fp_hi)
     with pygmt.config(FONT_LABEL="14p,Helvetica"):  # label shorter than the 2.05 in frame
         fig.basemap(region=region, projection=proj, frame=["WStr" if bottom_row else "Wstr", xa, "ya5f1+lDistance to PPT (km)"])
     fig.grdimage(grid=sec["fp"], cmap=cpt_fp, nan_transparent=True)
+    # Dani, 9 Dec: creepmeters in the window as black triangles at 2017.5, code to the right (km from fig1_inputs, as Fig 1D)
+    for code, (km_cm, _) in f1.cm_rates.items():
+        if sec["w_lo"] <= km_cm <= sec["w_hi"]:
+            fig.plot(x=[CM_YEAR], y=[km_cm], style=f"i{0.22 * SYM:.2f}c", fill="black", pen="0.8p,white")
+            fig.text(x=CM_YEAR, y=km_cm, text=code, justify="LM", offset="0.12i/0i", font="12p,Helvetica-Bold,black",
+                     fill="white@30", clearance="0.02i")
     fig.basemap(region=region, projection=proj, frame=["WStr" if bottom_row else "Wstr", xa, "ya5f1"])
     letter(fig, letters[0])
-    f1.colorbar(fig, frame_h - 0.4, cmap=cpt_fp, position=f"x{col_w[0] + 0.08:.2f}i/0i+w{frame_h - 0.4:.2f}i/0.1i+jBL", frame="xa40f20")
-    fig.text(position="TR", text="mm", justify="LB", offset="0.06i/-0.17i", font="13p,Helvetica", no_clip=True)
+    bar_under(fig, col_w[0], cpt_fp, fp_frame, bottom_row)
     fig.text(position="LM", text=sec["name"], angle=90, justify="CB", offset="-0.95i/0i", font="17p,Helvetica-Bold", no_clip=True)
     # 2) slip above the inter-event rate (Fig 1B), earthquakes, repeaters, stacked crossings
     fig.shift_origin(xshift=f"{col_x[1]:.2f}i")
@@ -229,17 +245,16 @@ def draw_row(fig, sec, letters, bottom_row, tmp):
         fig.plot(x=[t0, t1], y=[edge, edge], pen=f"{0.7 * SYM:.2f}p,gray25,6_4")
     fig.basemap(region=region, projection=proj, frame=["wStr" if bottom_row else "wstr", xa, "ya5f1"])
     letter(fig, letters[1])
-    f1.colorbar(fig, frame_h - 0.4, cmap=cpt, position=f"x{col_w[1] + 0.08:.2f}i/0i+w{frame_h - 0.4:.2f}i/0.1i+jBL",
-                frame=f"xa{10 if sec['vmax'] > 25 else 5}f5")
-    fig.text(position="TR", text="mm", justify="LB", offset="0.06i/-0.17i", font="13p,Helvetica", no_clip=True)
+    bar_under(fig, col_w[1], cpt, f"xa{10 if sec['vmax'] > 25 else 5}f5", bottom_row)
     # 3) the stack and its joint model (Fig 1E)
     fig.shift_origin(xshift=f"{col_x[2] - col_x[1]:.2f}i")
     ok = np.isfinite(sec["mean"])
     top = float(np.nanmax(sec["mean"] + sec["std"])) * 1.35
     region_s = [t0, t1, -3, top]
     proj_s = f"X{col_w[2]}i/{frame_h}i"
-    frame_s = ["ESrt" if bottom_row else "Esrt", xa, f"ya{20 if top > 50 else 10}"]
-    fig.basemap(region=region_s, projection=proj_s, frame=frame_s)
+    frame_s = ["WSrt" if bottom_row else "Wsrt", xa, f"ya{20 if top > 50 else 10}"]
+    with pygmt.config(FONT_LABEL="14p,Helvetica"):
+        fig.basemap(region=region_s, projection=proj_s, frame=frame_s[:2] + [frame_s[2] + "+lDisplacement (mm)"])
     fig.plot(x=np.r_[dates[ok], dates[ok][::-1]], y=np.r_[(sec["mean"] + sec["std"])[ok], (sec["mean"] - sec["std"])[ok][::-1]],
              fill="gray@55", close=True)
     for step_epoch in sec["step_epochs"]:
@@ -249,7 +264,7 @@ def draw_row(fig, sec, letters, bottom_row, tmp):
     fig.plot(x=dates, y=sec["event"], pen=f"{1.2 * SYM:.2f}p,{orange}")
     fig.basemap(region=region_s, projection=proj_s, frame=frame_s)
     spec = f1.write_spec(os.path.join(tmp, f"stack_{sec['name'][:3]}.txt"), [
-        f"S 0.15i - 0.27i - {0.9 * SYM:.2f}p,black 0.34i InSAR stack (n = {sec['n']})",
+        f"S 0.15i - 0.27i - {0.9 * SYM:.2f}p,black 0.34i Stack (n = {sec['n']})",
         f"S 0.15i - 0.27i - {1.2 * SYM:.2f}p,{green} 0.34i Inter-event {sec['secular']:.1f} mm/yr",
         f"S 0.15i - 0.27i - {1.2 * SYM:.2f}p,{orange} 0.34i {len(sec['steps'])} events (sum {np.sum(sec['steps']):.0f} mm)"])
     with pygmt.config(FONT_ANNOT_PRIMARY="12p,Helvetica"):
@@ -265,25 +280,26 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         # bottom row first: Tule Pond (D, E, F); origin = its column 1 bottom-left
         draw_row(fig, TULE, ("D", "E", "F"), True, tmp)
-        # shared x label, once, under the middle column; then the data key with the sources
-        fig.shift_origin(xshift=f"{col_x[1]:.2f}i")
+        # x label once, under the stack column (columns 1-2 have colour bars under their years)
+        fig.shift_origin(xshift=f"{col_x[2]:.2f}i")
         fig.text(position="BC", text="Year", justify="TC", offset="0i/-0.42i", font="16p,Helvetica", no_clip=True,
-                 region=[t0, t1, 0, 1], projection=f"X{col_w[1]}i/{frame_h}i")
-        fig.shift_origin(xshift=f"-{col_x[1]:.2f}i")
+                 region=[t0, t1, 0, 1], projection=f"X{col_w[2]}i/{frame_h}i")
+        fig.shift_origin(xshift=f"-{col_x[2]:.2f}i")
         key = f1.write_spec(os.path.join(tmp, "key.txt"), [
-            f"S 0.15i - 0.27i - {0.9 * SYM:.2f}p,black 0.34i InSAR: {REFS['insar']}",
+            f"S 0.15i - 0.27i - {0.9 * SYM:.2f}p,black 0.34i Fault-crossing displacement: {REFS['disp']}",
             f"S 0.15i c {SEIS_SCALE * 0.2 * SYM / 2.54:.3f}i - {0.5 * SYM:.2f}p,black 0.3i Earthquakes: {REFS['seis']}",
             f"S 0.15i s {SEIS_SCALE * 0.16 * SYM / 2.54:.3f}i white {0.5 * SYM:.2f}p,black 0.3i Repeaters: {REFS['cre']}",
             f"S 0.15i - 0.27i - {0.7 * SYM:.2f}p,gray25,6_4 0.34i Stacked crossings"], ncol=2)
         with pygmt.config(FONT_ANNOT_PRIMARY="12p,Helvetica"):
-            fig.legend(spec=key, position="x-0.3i/-0.72i+jTL+w8.8i", box=False)
-        f1.bar_h(fig, 1.4, f1.cpt_dep, col_x[2] + 0.25, -1.08, "xa4f2", annot_pt=12, label_pt=12)
-        fig.text(position="BL", text="Earthquake depth (km)", justify="LM", offset=f"{col_x[2] + 1.75:.2f}i/-1.15i", font="12p,Helvetica",
+            fig.legend(spec=key, position=f"x-0.3i/-1.3i+jTL+w{col_x[2] + col_w[2] + 0.3:.2f}i", box=False)
+        # earthquake depth bar under F, below "Year"; the key runs the full width under it
+        f1.bar_h(fig, 1.2, f1.cpt_dep, col_x[2] + 0.05, -0.8, "xa4f2", annot_pt=12, label_pt=12)
+        fig.text(position="BL", text="Earthquake depth (km)", justify="LM", offset=f"{col_x[2] + 1.35:.2f}i/-0.87i", font="12p,Helvetica",
                  no_clip=True, region=[0, 1, 0, 1], projection=f"X{col_w[2]}i/{frame_h}i")
         # top row: Oakland (A, B, C), with the column titles
         fig.shift_origin(yshift=f"{frame_h + row_gap:.2f}i")
         draw_row(fig, OAK, ("A", "B", "C"), False, tmp)
-        for x, w, title in zip(col_x, col_w, ("Fault-parallel slip", "Slip above the inter-event rate", "InSAR stack")):
+        for x, w, title in zip(col_x, col_w, ("Fault-parallel slip", "Slip above the inter-event rate", "Fault-crossing displacement")):
             fig.shift_origin(xshift=f"{x:.2f}i")
             fig.text(position="TC", text=title, justify="BC", offset="0i/0.1i", font="16p,Helvetica-Bold", no_clip=True,
                      region=[0, 1, 0, 1], projection=f"X{w}i/{frame_h}i")
