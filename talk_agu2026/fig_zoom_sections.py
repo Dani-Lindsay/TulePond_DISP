@@ -185,9 +185,9 @@ for sec in (OAK, TULE):
 # ----------------------------------------------------------------- drawing
 SYM, green, orange = f1.SYM, f1.green, f1.orange
 SEIS_SCALE = 0.5                                 # Dani, 9 Dec: earthquakes half Fig 1B's size
-col_w = (3.25, 3.25, 2.6)                        # Hovmoller, Hovmoller, stack (in)
+col_w = (3.0, 3.0, 3.0)                          # Dani, 9 Dec: six equally shaped boxes (in)
 col_gap = (0.75, 0.75)                           # each holds the colour bar right of a Hovmoller
-frame_h, row_gap = 2.05, 0.15
+frame_h, row_gap = 2.05, 0.35                   # gap keeps the two rows' y labels apart
 col_x = (0.0, col_w[0] + col_gap[0], col_w[0] + col_gap[0] + col_w[1] + col_gap[1])
 REFS = {"insar": "OPERA DISP-S1 (Staniewicz et al. 2026)", "seis": "NCAeqDD (Waldhauser & Schaff 2008)",
         "cre": "Taira (2026)"}
@@ -206,7 +206,8 @@ def draw_row(fig, sec, letters, bottom_row, tmp):
     # 1) fault-parallel slip as is
     cpt_fp = os.path.join(tmp, "fp_vik.cpt")
     pygmt.makecpt(cmap="vik", series=[-FP_LIM, FP_LIM], output=cpt_fp, continuous=True)
-    fig.basemap(region=region, projection=proj, frame=["WStr" if bottom_row else "Wstr", xa, "ya5f1+lDistance to PPT (km)"])
+    with pygmt.config(FONT_LABEL="14p,Helvetica"):  # label shorter than the 2.05 in frame
+        fig.basemap(region=region, projection=proj, frame=["WStr" if bottom_row else "Wstr", xa, "ya5f1+lDistance to PPT (km)"])
     fig.grdimage(grid=sec["fp"], cmap=cpt_fp, nan_transparent=True)
     fig.basemap(region=region, projection=proj, frame=["WStr" if bottom_row else "Wstr", xa, "ya5f1"])
     letter(fig, letters[0])
