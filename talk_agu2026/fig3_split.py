@@ -124,7 +124,7 @@ def year_axis(ax):
 
 # ----------------------------------------------------------------- panel drawers
 def draw_history(ax, note_pt=NOTE_PT, inset_ticks=(2016, 2018, 2020, 2022, 2024), detections_x=1983.55,
-                 loma_y=0.04):
+                 loma_y=0.04, detection_labels=True):
     """Paper panel A: the HRKT record with detections, annual surveys, InSAR overlay and the 2015+ inset.
     note_pt, inset_ticks and detections_x let the narrower slide-slot version (8.3 in) keep its notes apart."""
     ax.plot(hrkt.year, hrkt.cum_mm, "o", ms=1.6 * LW, color=array_colour, lw=0.6 * LW, ls="-", zorder=3,
@@ -146,9 +146,11 @@ def draw_history(ax, note_pt=NOTE_PT, inset_ticks=(2016, 2018, 2020, 2022, 2024)
             bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1))     # crosses one dashed line, backed
     ax.text(0.5 * (dense_era_end + float(rain_panel["insar_start"])), -12, "Annual surveys", color="0.3", fontsize=note_pt,
             ha="center", va="bottom", zorder=6)
-    ax.text(detections_x, -12, "Array detections", color=array_colour, fontsize=note_pt, ha="left", va="bottom", zorder=6)
+    if detection_labels:
+        ax.text(detections_x, -12, "Array detections", color=array_colour, fontsize=note_pt, ha="left", va="bottom", zorder=6)
     first_insar_step = float(windows.query("src == 'insar'").onset_lo.min())
-    ax.text(first_insar_step, 1.01, "InSAR detections", transform=ax.get_xaxis_transform(), color=onset_line_colour,
+    if detection_labels:
+        ax.text(first_insar_step, 1.01, "InSAR detections", transform=ax.get_xaxis_transform(), color=onset_line_colour,
             fontsize=note_pt, ha="left", va="bottom")                           # above the dashed lines, at the 2017 line
     ts.ylabel_top(ax, "Cumulative slip (mm)")
     ax.set_xlabel("Year")
@@ -290,6 +292,7 @@ save(fig, "fig3_intervals_forecast")
 SLOT_W, SLOT_H = 8.3, 4.9
 fig = plt.figure(figsize=(SLOT_W, SLOT_H))
 ax = place(fig, 0.75, BOTTOM, SLOT_W - 0.95, SLOT_H - BOTTOM - 0.85)
-draw_history(ax, note_pt=ts.SMALL_PT, inset_ticks=(2016, 2020, 2024), loma_y=0.12)   # above "Array detections"
+draw_history(ax, note_pt=ts.SMALL_PT, inset_ticks=(2016, 2020, 2024),
+             detection_labels=False)                 # Dani 9 Dec: no "Array detections" / "InSAR detections" labels
 title(ax, "HRKT alignment array, detected events shaded")
 save(fig, "fig3_hrkt_history_slot")
