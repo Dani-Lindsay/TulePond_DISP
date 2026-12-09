@@ -440,8 +440,150 @@ def draw_slip_rates():
     save(fig, "fig1_slip_rates")
 
 
+# ===================================================================== fig1_slide_combo: Dani's 8 Dec slide layout
+def write_spec(path, lines, ncol=1):
+    with open(path, "w") as f:
+        f.write(f"N {ncol}\n")
+        for line in lines:
+            f.write(line + "\n")
+    return path
+
+
+def bar_h(fig, length_in, cmap, x, y, frame, annot_pt=13, label_pt=14):
+    """Horizontal colour bar, top-left at (x, y) in, text at the requested on-slide sizes (GMT shrink undone)."""
+    shrink = min(1.0, np.sqrt(length_in * 2.54 / 15.0))
+    with pygmt.config(FONT_ANNOT_PRIMARY=f"{annot_pt / shrink:.1f}p,Helvetica", FONT_LABEL=f"{label_pt / shrink:.1f}p,Helvetica"):
+        fig.colorbar(cmap=cmap, position=f"x{x:.2f}i/{y:.2f}i+w{length_in:.2f}i/0.14i+h+jTL", frame=frame)
+
+
+def profile_colour(i):
+    """C's blue for event i of the five (as the paper: Blues 0.35-0.90)."""
+    n = step_epochs_tulepond.size
+    return "/".join(str(int(255 * v)) for v in plt.get_cmap("Blues")(0.35 + 0.55 * i / (n - 1))[:3])
+
+
+def year_lines():
+    return [f"S 0.17i - 0.3i - {0.9 * SYM:.2f}p,{profile_colour(i)} 0.38i {e:.2f}"
+            for i, e in enumerate(step_epochs_tulepond)]
+
+
+def draw_slide_combo():
+    """The right two-thirds of the 'Five slow slip events' slide, beside hov_fp_slot (A): the paper's B (Tule Pond
+    Hovmoller), C (slip per event) and D (creep rates) side by side on one distance axis, E (the stack) under B,
+    and every key in the space right of E. Paper data, colours and legend text; headings shortened to fit."""
+    fig = new_figure()
+    hov_w, slip_w, rate_w = 3.7, 1.6, 1.6
+    gap_hs, gap_sr = 0.25, 0.22
+    hov_h, stack_h, gap_be = 2.2, 1.5, 0.6
+    head = "16p,Helvetica"
+    tmp = tmp_dir.name
+
+    # E: the stack (origin = its bottom-left corner)
+    ok_stack = np.isfinite(band_main_stack["mean"])
+    region_stack = [t0, t1, -3, float(np.nanmax(band_main_stack["mean"] + band_main_stack["std"])) * 1.25]   # headroom for the key
+    proj_stack = f"X{hov_w}i/{stack_h}i"
+    fig.basemap(region=region_stack, projection=proj_stack, frame=["WStr", "xa2f1+lYear", "ya20"])
+    envelope_x = np.r_[dates[ok_stack], dates[ok_stack][::-1]]
+    envelope_y = np.r_[(band_main_stack["mean"] + band_main_stack["std"])[ok_stack], (band_main_stack["mean"] - band_main_stack["std"])[ok_stack][::-1]]
+    fig.plot(x=envelope_x, y=envelope_y, fill="gray@55", close=True)
+    for step_epoch in step_epochs_tulepond:
+        fig.plot(x=[step_epoch, step_epoch], y=[region_stack[2], region_stack[3]], pen=f"{0.5 * SYM:.2f}p," + orange + "@60")
+    fig.plot(x=dates[ok_stack], y=band_main_stack["mean"][ok_stack], pen=f"{0.9 * SYM:.2f}p,black")
+    fig.plot(x=dates, y=np.where(is_event_epoch, np.nan, model_full), pen=f"{1.2 * SYM:.2f}p," + green)
+    fig.plot(x=dates, y=np.where(event_epochs_wide, model_full, np.nan), pen=f"{1.2 * SYM:.2f}p," + orange)
+    fig.basemap(region=region_stack, projection=proj_stack, frame=["WStr", "xa2f1", "ya20"])
+    fig.text(position="TL", text="@%Helvetica-Bold%E@%%  Cumulative fault-parallel slip (mm)", justify="BL",
+             offset="-0.55i/0.1i", font=head, no_clip=True)
+    stack_spec = write_spec(os.path.join(tmp, "stack_leg.txt"), [
+        f"S 0.17i - 0.3i - {0.9 * SYM:.2f}p,black 0.38i InSAR stack (n = {stack_n_label})",
+        f"S 0.17i - 0.3i - {1.2 * SYM:.2f}p,{green} 0.38i Inter-event {band_main_stack['secular']:.1f} mm/yr",
+        f"S 0.17i - 0.3i - {1.2 * SYM:.2f}p,{orange} 0.38i {step_epochs_tulepond.size} events (sum {np.sum(band_main_stack['steps']):.0f} mm)"])
+    with pygmt.config(FONT_ANNOT_PRIMARY="13p,Helvetica"):
+        fig.legend(spec=stack_spec, position="JTL+jTL+o0.03i/0.03i", box=False)
+
+    # B: Tule Pond Hovmoller
+    fig.shift_origin(yshift=f"{stack_h + gap_be:.2f}i")
+    region_hov = [t0, t1, w_lo, w_hi]
+    proj_hov = f"X{hov_w}i/-{hov_h}i"
+    fig.basemap(region=region_hov, projection=proj_hov, frame=["WStr", "xf1", "ya2.5"])
+    fig.grdimage(grid=grid_hov, cmap=cpt_hov, nan_transparent=True)
+    fig.plot(x=seis_window.YYYY.values, y=seis_window.km.values, style="c",
+             size=SYM * (0.05 + 0.05 * np.clip(seis_window.Mag.values, 0, 5)),
+             fill=seis_window.Depth.values, cmap=cpt_dep, pen=f"{0.3 * SYM:.2f}p,white")
+    fig.plot(x=cre_window.YYYY.values, y=cre_window.km.values, style=f"s{0.16 * SYM:.3f}c", fill="white", pen=f"{0.6 * SYM:.2f}p,black")
+    for band_edge_km in (band_lo, band_hi):
+        fig.plot(x=[t0, t1], y=[band_edge_km, band_edge_km], pen=f"{0.7 * SYM:.2f}p,gray25,6_4")
+    fig.basemap(region=region_hov, projection=proj_hov, frame=["WStr", "xf1", "ya2.5"])
+    top_label(fig, "Distance from Point Pinole (km)", dx="-0.55i", dy="0.06i")
+    fig.text(position="TL", text="@%Helvetica-Bold%B@%%  Slip above the inter-event rate", justify="BL",
+             offset="-0.55i/0.4i", font=head, no_clip=True)
+
+    # keys, in the space right of E (coordinates from B's bottom-left corner)
+    kx = hov_w + gap_hs
+    rate_spec = write_spec(os.path.join(tmp, "rate_leg.txt"), [
+        f"S 0.17i - 0.3i - {1.2 * SYM:.2f}p,{green} 0.38i Inter-event",
+        f"S 0.17i - 0.3i - {1.2 * SYM:.2f}p,{orange} 0.38i Event-driven",
+        f"S 0.17i - 0.3i - {1.5 * SYM:.2f}p,black 0.38i Sum"])
+    year_spec = write_spec(os.path.join(tmp, "year_leg.txt"), ["H 13p,Helvetica C: Event dates (decimal year)", "N 3"] + year_lines(), ncol=1)
+    point_spec = write_spec(os.path.join(tmp, "point_leg.txt"), [
+        f"S 0.17i d {0.13 * SYM / 2.54:.3f}i - {0.7 * SYM:.2f}p,{aa_purple} 0.38i Alignment arrays",
+        f"S 0.17i i {0.25 * SYM / 2.54:.3f}i {gold} 0.8p,black 0.38i Creepmeter CFW1",
+        f"S 0.17i c {0.13 * SYM / 2.54:.3f}i - {0.6 * SYM:.2f}p,black 0.38i Earthquakes",
+        f"S 0.17i s {0.16 * SYM / 2.54:.3f}i white {0.6 * SYM:.2f}p,black 0.38i Repeaters"])
+    with pygmt.config(FONT_ANNOT_PRIMARY="13p,Helvetica"):
+        fig.legend(spec=rate_spec, position=f"x{kx:.2f}i/-0.72i+jTL", box=False)
+        fig.legend(spec=point_spec, position=f"x{kx + 1.55:.2f}i/-0.72i+jTL", box=False)
+        fig.legend(spec=year_spec, position=f"x{kx:.2f}i/-1.66i+jTL+w3.3i", box=False)
+    bar_h(fig, 1.45, cpt_hov, kx + 0.05, -2.5, "xa20f10+lSlip (mm)")
+    bar_h(fig, 1.45, cpt_dep, kx + 1.75, -2.5, "xa4f2+lEarthquake depth (km)")
+
+    # C: slip per event
+    fig.shift_origin(xshift=f"{hov_w + gap_hs:.2f}i")
+    xmax_profile = float(np.nanmax(cum_prof_raw)) * 1.05
+    region_c = [-2, xmax_profile, w_lo, w_hi]
+    proj_c = f"X{slip_w}i/-{hov_h}i"
+    fig.basemap(region=region_c, projection=proj_c, frame=["wStr", "xa20f10+lSlip (mm)", "ya2.5"])
+    fig.plot(x=[-2, xmax_profile, xmax_profile, -2], y=[band_lo, band_lo, band_hi, band_hi], fill="gray@75", close=True)
+    fig.plot(x=[0, 0], y=[w_lo, w_hi], pen="0.6p,gray70")
+    for i, step_epoch in enumerate(step_epochs_tulepond):
+        colour = profile_colour(i)
+        has_dot = np.isfinite(cum_prof_raw[i])
+        fig.plot(x=cum_prof_raw[i][has_dot], y=km_window[has_dot], style=f"c{0.045 * SYM:.3f}c", fill=f"{colour}@70")
+        fig.plot(x=cum_prof[i], y=km_window, pen=f"{0.9 * SYM:.2f}p,{colour}")
+    fig.basemap(region=region_c, projection=proj_c, frame=["wStr", "xa20f10", "ya2.5"])
+    fig.text(position="TL", text="@%Helvetica-Bold%C@%%  Slip per event", justify="BL", offset="0i/0.4i",
+             font=head, no_clip=True)
+
+    # D: creep rates
+    fig.shift_origin(xshift=f"{slip_w + gap_sr:.2f}i")
+    region_d = [-1, 10, w_lo, w_hi]
+    proj_d = f"X{rate_w}i/-{hov_h}i"
+    fig.basemap(region=region_d, projection=proj_d, frame=["wStr", "xa4f2+lRate (mm/yr)", "ya2.5"])
+    fig.plot(x=[-1, 10, 10, -1], y=[band_lo, band_lo, band_hi, band_hi], fill="gray@75", close=True)
+    fig.plot(x=[0, 0], y=[w_lo, w_hi], pen="0.6p,gray70")
+    rate_style = {"total": ("black", f"{1.5 * SYM:.2f}p,black"), "secular": (green, f"{1.2 * SYM:.2f}p," + green),
+                  "event_rate": (orange, f"{1.2 * SYM:.2f}p," + orange)}
+    for name in ("total", "secular", "event_rate"):
+        has_dot = np.isfinite(rate_points[name])
+        fig.plot(x=rate_points[name][has_dot], y=km_budget[has_dot], style=f"c{0.045 * SYM:.3f}c", fill=rate_style[name][0] + "@70")
+    for name in ("total", "secular", "event_rate"):
+        fig.plot(x=rate_lines[name], y=km_budget, pen=rate_style[name][1])
+    arrays_window = aa_rates[(aa_rates.km >= w_lo) & (aa_rates.km <= w_hi) & aa_rates.rate.notna()]
+    fig.plot(x=arrays_window.rate.values, y=arrays_window.km.values, style=f"d{0.13 * SYM:.3f}c", pen=f"{0.7 * SYM:.2f}p," + aa_purple)
+    in_window = [code for code, (km_cm, _) in cm_rates.items() if w_lo <= km_cm <= w_hi]
+    assert in_window == ["CFW1"], f"the key names CFW1 only; creepmeters in the window: {in_window}"
+    for code in in_window:
+        km_cm, rate_cm = cm_rates[code]
+        fig.plot(data=[[rate_cm, km_cm, cm_bar_half[code]]], error_bar=f"x+p{0.6 * SYM:.2f}p,black+w{0.08 * SYM:.3f}c",
+                 style=f"i{0.25 * SYM:.2f}c", fill=gold, pen="0.8p,black")
+    fig.basemap(region=region_d, projection=proj_d, frame=["wStr", "xa4f2", "ya2.5"])
+    fig.text(position="TL", text="@%Helvetica-Bold%D@%%  Creep rate", justify="BL", offset="0i/0.4i",
+             font=head, no_clip=True)
+    save(fig, "fig1_slide_combo")
+
+
 if __name__ == "__main__":
     which = sys.argv[1:] or ["map", "steps", "slip_rates"]
     for name in which:
-        {"map": draw_map, "steps": draw_steps, "slip_rates": draw_slip_rates}[name]()
+        {"map": draw_map, "steps": draw_steps, "slip_rates": draw_slip_rates, "combo": draw_slide_combo}[name]()
     tmp_dir.cleanup()

@@ -237,6 +237,49 @@ def draw_beside_map(keys, name, W=9.4, H=4.6):
     print("written:", out_path(f"{name}.png"))
 
 
+def draw_slot(key, name, W=4.1, H=5.85):
+    """Dani's 8 Dec 'Five slow slip events' slide: one panel for the left slot beside fig1_slide_combo (same height,
+    frame top and bottom level with B and E there, 16 pt heading), distance label up the left side, the five onset arrows,
+    colour bar centred under the panel with its unit to the right."""
+    mpl_slide_style()
+    fig = plt.figure(figsize=(W, H))
+    left, right, top_pad, bottom = 1.0, 0.15, 0.56, 0.98
+    pw_, ph_ = W - left - right, H - top_pad - bottom
+    ax = fig.add_axes([left / W, bottom / H, pw_ / W, ph_ / H])
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(True)
+    t_k, km_k, values_k = hov_panels[key]
+    order = np.argsort(km_k)
+    t_edges, cells_k, _ = hov_time_cells(t_k, values_k[order], max_interp_gap_days)
+    mesh = ax.pcolormesh(t_edges, hov_edges(km_k[order]), np.ma.masked_invalid(cells_k), cmap=hov_cmap,
+                         vmin=-hov_lim[key], vmax=hov_lim[key], shading="flat", rasterized=True)
+    ax.set_xlim(*hov_t_lim)
+    ax.set_ylim(*hov_y_lim)
+    ax.set_xticks([2018, 2020, 2022, 2024, 2026])
+    ax.set_yticks(range(0, 70, 10))
+    ax.set_ylabel("Distance from Point Pinole (km)", fontsize=BASE_PT)
+    for lo in hov_onsets:                                                 # the five Tule Pond onsets (04 onset_lo)
+        ax.annotate("", xy=(lo, 0.10), xytext=(lo, -0.005), xycoords=("data", "axes fraction"),
+                    textcoords=("data", "axes fraction"), annotation_clip=False, zorder=5,
+                    arrowprops=dict(arrowstyle="-|>", color="black", lw=2.0, mutation_scale=16))
+    ax.text(0.0, 1.0 + 0.3 / ph_, rf"$\bf{{A}}$   {talk_title[key]}", transform=ax.transAxes,
+            ha="left", va="bottom", fontsize=BASE_PT)
+    cb_w_ = 0.6 * pw_
+    cax = fig.add_axes([(left + (pw_ - cb_w_) / 2) / W, 0.3 / H, cb_w_ / W, 0.18 / H])
+    cbar = fig.colorbar(mesh, cax=cax, orientation="horizontal", ticks=cbar_ticks[key])
+    cbar.ax.tick_params(labelsize=TICK_PT)
+    cbar.outline.set_linewidth(1.0)
+    cax.text(1.04, 0.5, "mm", transform=cax.transAxes, ha="left", va="center", fontsize=BASE_PT)
+    for ext in ("png", "pdf"):
+        fig.savefig(out_path(f"{name}.{ext}"), dpi=DPI)
+    plt.close(fig)
+    print("written:", out_path(f"{name}.png"))
+
+
+if len(sys.argv) > 1 and sys.argv[1] == "slot":
+    draw_slot("F", "hov_fp_slot")
+    sys.exit(0)
+
 draw("AB", "hov_los_asc_desc")
 draw_beside_map("AB", "hov_los_asc_desc_besidemap")
 draw_beside_map("EF", "hov_up_fp_besidemap")
