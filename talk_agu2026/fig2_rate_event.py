@@ -61,8 +61,8 @@ def heading(fig, x, y, text, font=F_HEAD, justify="BC"):
 
 def map_small(fig, grid, cpt, letter, stations=False, places=False):
     """fig2_split.map_base at slide-figure size: same symbols and text at smaller sizes, label positions moved so they
-    stay on the map and clear of the X/Y labels (CFW1 right of its triangle, Tule Pond above-left and Lake
-    Elizabeth below-left of their points). Of the sites only CFW1 is drawn."""
+    stay on the map and clear of the X/Y labels (CFW1 right of its triangle; place names where the paper has
+    them). Of the sites only CFW1 is drawn."""
     fig.basemap(region=f2.region_map, projection=f2.proj_map, frame=["lrtb"])
     fig.grdimage(grid=grid, cmap=cpt, nan_transparent=True)
     fig.plot(x=f2.prof.ft_lon.values, y=f2.prof.ft_lat.values, pen="0.9p,black")
@@ -73,9 +73,11 @@ def map_small(fig, grid, cpt, letter, stations=False, places=False):
         fig.text(x=line_lon[1], y=line_lat[1], text=line + "'", justify="LM", offset="0.07c/0c", font=f2.F_LINE)
     if places:
         line_h = 0.27
-        map_places = [(("Alameda", "Creek"), -121.980765, 37.572280, 0.3, 0.42),    # notebook 14 cell 13 points
-                      (("Lake", "Elizabeth"), -121.962053, 37.549023, -0.1, -0.08),
-                      (("Tule", "Pond"), -121.975545, 37.558686, -0.3, 0.32)]       # leader offsets in cm
+        # Dani, 9 Dec: as the paper (notebook 14 cell 13 points and leader offsets, scaled to this map), so no label
+        # crosses the fault or a profile line: Alameda Creek above-right, Lake Elizabeth right, Tule Pond below-left
+        map_places = [(("Alameda", "Creek"), -121.980765, 37.572280, 0.3 * f2.s_map, 0.45 * f2.s_map),
+                      (("Lake", "Elizabeth"), -121.962053, 37.549023, 0.4 * f2.s_map, 0.12 * f2.s_map),
+                      (("Tule", "Pond"), -121.975545, 37.558686, -0.35 * f2.s_map, -0.45 * f2.s_map)]
         for (first, second), place_lon, place_lat, leader_dx, leader_dy in map_places:
             if leader_dy > 0:
                 near_line, far_line, far_dy, justify = second, first, leader_dy + line_h, "B"
