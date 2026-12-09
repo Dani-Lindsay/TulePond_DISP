@@ -286,7 +286,7 @@ def main():
                  region=[t0, t1, 0, 1], projection=f"X{col_w[2]}i/{frame_h}i")
         fig.shift_origin(xshift=f"-{col_x[2]:.2f}i")
         key = f1.write_spec(os.path.join(tmp, "key.txt"), [
-            f"S 0.15i - 0.27i - {0.9 * SYM:.2f}p,black 0.34i Displacement: {REFS['disp']}",
+            f"S 0.15i - 0.27i - {0.9 * SYM:.2f}p,black 0.34i {REFS['disp']}",
             f"S 0.15i c {SEIS_SCALE * 0.2 * SYM / 2.54:.3f}i - {0.5 * SYM:.2f}p,black 0.3i Earthquakes ({REFS['seis']})",
             f"S 0.15i s {SEIS_SCALE * 0.16 * SYM / 2.54:.3f}i white {0.5 * SYM:.2f}p,black 0.3i Repeaters: {REFS['cre']}",
             f"S 0.15i - 0.27i - {0.7 * SYM:.2f}p,gray25,6_4 0.34i Stacked crossings"], ncol=2)
