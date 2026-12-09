@@ -101,16 +101,6 @@ def depth_scan_range_km():
     return top_m / 1e3, bottom_m / 1e3
 
 
-def basin_base_km():
-    """SFSVM sediment / basement contact on the west side of the fault (scripts/sensitivity/basement_depth.py):
-    median over the 50-500 m points west of the trace at each crossing, km along strike and depth in km."""
-    table = pd.read_csv(os.path.join(cfg.sensitivity_dir, "basement_depth.csv"))
-    west = table[table.side == "west"].groupby("km").basement_top_m.median()
-    band = west[west.index.to_series().between(58.2, 60.2)]
-    assert band.median() == 700.0, band.median()          # registry 10_basement_west_band_median_m
-    return west.index.values.astype(float), west.values / 1e3
-
-
 def step_and_slip(fig):
     """C: the 60-150 m cross-fault step along strike, InSAR vs 3D model; D: slip at depth (cells 21-23)."""
     km_view = [54.0, 65.0]
@@ -151,8 +141,8 @@ def step_and_slip(fig):
     frame_l = ["WSrt", "xa2f1+lDistance from Point Pinole (km)", "ya0.5f0.25+lDepth (km)"]
     fig.basemap(region=region_l, projection=proj_l, frame=frame_l)
     fig.grdimage(grid=grid_l, cmap=cpt_l, nan_transparent=True)
-    # Dani, 9 Dec: light white cross-hatch over the forward-model (fixed-depth scan) noise-test depth range, and the
-    # SFSVM basin base on the west side of the fault as a thick white line
+    # Dani, 9 Dec: light white cross-hatch over the forward-model (fixed-depth scan) noise-test depth range (the SFSVM
+    # basin-base line was tried and dropped)
     hatch_top, hatch_bottom = depth_scan_range_km()
     hatch_file = os.path.join(f2.cpt_dir, "hatch_slide.txt")
     km_per_cm = (km_view[1] - km_view[0]) / Wk
@@ -166,10 +156,6 @@ def step_and_slip(fig):
                 handle.write(f"{km_view[0] + x_ends[0] * km_per_cm:.4f} {hatch_bottom:.4f}\n")
                 handle.write(f"{km_view[0] + x_ends[1] * km_per_cm:.4f} {hatch_top:.4f}\n")
     fig.plot(data=hatch_file, pen="0.5p,white@35")
-    basin_km, basin_km_depth = basin_base_km()
-    fig.plot(x=basin_km, y=basin_km_depth, pen="3p,white")
-    fig.text(x=float(basin_km[0]) + 0.1, y=float(basin_km_depth[0]) - 0.04, text="Basin base (SFSVM)", justify="LB",
-             font=f"{PT_ANNOT}p,Helvetica,white")
     # Dani, 9 Dec: basement from the Alameda Creek seismic profile, drawn only where the line crosses the fault.
     # Williams et al. 2005 (GRL, doi:10.1029/2005GL023113) p. 2: basal reflector F (top of Franciscan, west of the
     # fault) "at about 500 m depth"; a gravity profile coincident with the seismic line gives "flat-lying basement
@@ -179,10 +165,10 @@ def step_and_slip(fig):
     creek_lo, creek_hi = float(creek_km.min()), float(creek_km.max())
     fig.plot(x=[creek_lo, creek_hi, creek_hi, creek_lo], y=[seis_top_km, seis_top_km, seis_bottom_km, seis_bottom_km],
              fill="white", pen="0.6p,black", close=True)
-    fig.text(x=creek_lo - 0.12, y=0.5 * (seis_top_km + seis_bottom_km) - 0.02, text="Seismic line", justify="RM",
+    fig.text(x=creek_hi, y=seis_top_km - 0.03, text="Williams et al. 2005", justify="RB",
              font=f"{PT_ANNOT}p,Helvetica,white")
     fig.text(x=km_view[1] - 0.25, y=hatch_top - 0.03, text=f"Forward-model depth {1e3 * hatch_top:.0f}-{1e3 * hatch_bottom:.0f} m",
-             justify="RB", font=f"{PT_ANNOT}p,Helvetica,white")          # right end: clear of the basin line
+             justify="RB", font=f"{PT_ANNOT}p,Helvetica,white")          # right end, clear of the Williams label
     fig.basemap(region=region_l, projection=proj_l, frame=["WSrt", "xa2f1", "ya0.5f0.25"])
     fig.text(position="TL", text="D", justify="BL", offset=f"0c/{y_top_label}c", font=F_LETTER, no_clip=True)
     fig.text(position="BL", text="North", justify="BL", offset="0.15c/0.15c", font=f"{PT_ANNOT}p,Helvetica,white")
