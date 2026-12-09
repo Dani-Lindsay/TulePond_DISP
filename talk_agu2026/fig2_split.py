@@ -2,6 +2,7 @@
 
     fig2_interevent   row A-D: inter-event rate, fault-parallel and vertical maps, X-X' and Y-Y' profiles
     fig2_mean_event   row E-H: mean event of the 5 SSEs, same layout, homogeneous and 3D model lines on the profiles
+    fig2_mean_event_nomodel   the same row without the model lines and their legend (data only; Dani, 8 Dec)
     fig2_model        row I-L: 3D model map, residual map, cross-fault step along strike, slip at depth with Mw
 
 Adapted from 14_paper_figures.ipynb sections 3 to 14 (code cells 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 29). The data,
@@ -452,14 +453,16 @@ def fig_interevent():
     save(fig, "fig2_interevent")
 
 
-def fig_mean_event():
+def fig_mean_event(with_models=True, stem="fig2_mean_event"):
+    """Row E-H. with_models=False (Dani, 8 Dec): the same figure without the homogeneous and 3D model lines and
+    their legend, i.e. the data only (maps, profile dots, running median)."""
     fig = pygmt.Figure()
     pygmt.config(**gmt_settings)
     title(fig, f"Mean event ({n_mean} events)")
     lim_event = two_maps(fig, fpup_event, False, "event", ["E", "F"], "Displacement (mm)", cols, places_on=("F",))
     profile_pairs(fig, "ve", "de", lim_prof_fpup["event"], ["G", "H"], "Displacement (mm)", fpup_profiles, cols,
-                  model_lines=model_lines)
-    save(fig, "fig2_mean_event")
+                  model_lines=model_lines if with_models else None)
+    save(fig, stem)
     return lim_event
 
 
@@ -574,6 +577,10 @@ def fig_model(lim):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["mean_nomodel"]:
+        fig_mean_event(with_models=False, stem="fig2_mean_event_nomodel")
+        sys.exit(0)
     fig_interevent()
     lim_event = fig_mean_event()
+    fig_mean_event(with_models=False, stem="fig2_mean_event_nomodel")
     fig_model(lim_event)
