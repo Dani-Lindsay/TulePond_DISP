@@ -189,10 +189,33 @@ def draw(keys, name):
     print("written:", out_path(f"{name}.png"))
 
 
-def draw_beside_map(keys, name, W=9.4, H=4.6):
+# DISP-S1 ministack reference dates (Dani, 8 Dec): every distinct `reference_time` in each track's rebased stack
+# (data_prep run01). The LOS Hovmollers are built from frame 09157 (ascending; 09156 only enters the velocity
+# mosaic and has other reference dates) and 11115 (descending). Read-only; asserts the stack epochs are the series'.
+ministack_frame = {"A": "09157", "B": "11115", "C": "09157", "D": "11115"}
+
+
+def ministack_dates(key):
+    import xarray as xr
+    from TulePond_filepaths import frames
+    stack_file = frames[ministack_frame[key]]["stack"]
+    assert "FROZEN_" not in stack_file, stack_file
+    with xr.open_dataset(stack_file) as ds:
+        epochs = utils.decimal_years(ds["time"].values)
+        refs = pd.DatetimeIndex(ds["reference_time"].values).normalize().unique().sort_values()
+    t_k = hov_panels[key][0]
+    assert epochs.size == t_k.size and np.max(np.abs(epochs - t_k)) < 2 / 365.25, f"{stack_file}: epochs differ from panel {key}"
+    return utils.decimal_years(refs)
+
+
+MINISTACK_COLOUR = "#D55E00"                                              # Okabe-Ito vermilion
+
+
+def draw_beside_map(keys, name, W=9.4, H=4.6, ministack=False):
     """Dani's 8 Dec slide layout: the two panels sized to sit left of the tall fault map (map_fault_tall), the
     distance label written up the left side, no x label, a colour bar centred under each panel with its unit to
-    the right, no Tule Pond bar (the map's SSE bracket shows where it is)."""
+    the right, no Tule Pond bar (the map's SSE bracket shows where it is). ministack=True adds each track's DISP-S1
+    ministack reference dates as vermilion ticks under the x axis, keyed left of panel A's colour bar."""
     mpl_slide_style()
     fig = plt.figure(figsize=(W, H))
     left, right, gap, top_pad, bottom = 1.0, 0.1, 0.3, 0.55, 1.15
@@ -214,6 +237,15 @@ def draw_beside_map(keys, name, W=9.4, H=4.6):
         ax.set_ylim(*hov_y_lim)
         ax.set_xticks([2018, 2020, 2022, 2024, 2026])
         ax.set_yticks(range(0, 70, 10))                                    # every 10 km, as the map's axis
+        if ministack:
+            refs = ministack_dates(key)
+            refs = refs[(refs >= hov_t_lim[0]) & (refs <= hov_t_lim[1])]
+            print(f"{name} panel {key}: {refs.size} ministack reference dates (frame {ministack_frame[key]})")
+            tick_len = 0.11 / ph_                                          # 0.11 in below the axis
+            for r in refs:
+                ax.plot([r, r], [0, -tick_len], color=MINISTACK_COLOUR, lw=2.0, transform=ax.get_xaxis_transform(),
+                        clip_on=False, solid_capstyle="butt", zorder=6)
+            ax.tick_params(axis="x", pad=11)                               # year labels clear of the ticks
         if j == 0:
             ax.set_ylabel("Distance from Point Pinole (km)", fontsize=BASE_PT)
         else:
@@ -230,6 +262,11 @@ def draw_beside_map(keys, name, W=9.4, H=4.6):
         cbar.ax.tick_params(labelsize=TICK_PT)
         cbar.outline.set_linewidth(1.0)
         cax.text(1.04, 0.5, unit[key], transform=cax.transAxes, ha="left", va="center", fontsize=BASE_PT)
+        if ministack and j == 0:                                           # key, left of A's colour bar
+            kx = (x0 + (pw_ - cb_w_) / 2 - 0.15) / W
+            ky = (0.42 + cb_h_ / 2) / H
+            fig.text(kx, ky, "Ministack\nreference dates", ha="right", va="center", fontsize=13,
+                     color=MINISTACK_COLOUR, linespacing=1.0)
         axes.append(ax)
     for ext in ("png", "pdf"):
         fig.savefig(out_path(f"{name}.{ext}"), dpi=DPI)
@@ -279,9 +316,12 @@ def draw_slot(key, name, W=4.1, H=5.85):
 if len(sys.argv) > 1 and sys.argv[1] == "slot":
     draw_slot("F", "hov_fp_slot")
     sys.exit(0)
+if len(sys.argv) > 1 and sys.argv[1] == "ministack":
+    draw_beside_map("AB", "hov_los_asc_desc_besidemap", ministack=True)
+    sys.exit(0)
 
 draw("AB", "hov_los_asc_desc")
-draw_beside_map("AB", "hov_los_asc_desc_besidemap")
+draw_beside_map("AB", "hov_los_asc_desc_besidemap", ministack=True)
 draw_beside_map("EF", "hov_up_fp_besidemap")
 draw_beside_map("CD", "hov_los_detrended_besidemap")
 draw("EF", "hov_up_fp")
