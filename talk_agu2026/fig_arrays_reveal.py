@@ -4,6 +4,9 @@ Notebook 11's supplementary figure (cell 11, figS_tulepond_arrays_insar_*), draw
 flicked between (Dani, 8 Dec):
     arrays_only.png    the map and the six arrays since 2015; no InSAR line
     arrays_insar.png   the same, with each array's tied InSAR stack (notebook 11 section 3)
+    arrays_only_wide.png / arrays_insar_wide.png   the pair at the full slide figure area (talk_style FULL_W x FULL_H,
+                       12.3 x 5.6 in) with slide-sized text, to insert at 100 % (Dani, 9 Dec: slides 12-13 were
+                       the 7.2 x 4.0 in paper layout scaled up, text too small, right quarter of the slide empty)
 Everything that does not change between the two is pixel-identical: the map, the axes, the y limits (set from
 both the array and the InSAR record, as notebook 11), the dashed lines at the five InSAR onsets (04 onset_lo), the
 legend slot (the InSAR entry is drawn invisible on the first). The InSAR crossing count "(n = ...)" is added to
@@ -95,8 +98,9 @@ for code, (dates, slip, n) in stacks.items():
 print("tied stacks equal notebook 11's aa_insar_stacks.csv;", {c: v[2] for c, v in stacks.items()})
 
 
-def draw_map(tmp):
-    """Notebook 11 cell 11, the map half, unchanged but for sse_label=False; written to tmp, returns the PNG."""
+def draw_map(tmp, font_pt=8, annot_pt=7, label_pt=6.5, square_cm=0.14, tag="", label_v_km=-2.6):
+    """Notebook 11 cell 11, the map half, unchanged but for sse_label=False and the font sizes; written to tmp,
+    returns the PNG."""
     event_fields = np.load(event_field_file)
     fp_event = np.asarray(event_fields["fp_event"], float)
     event_x = np.asarray(event_fields["X"], float)
@@ -133,15 +137,16 @@ def draw_map(tmp):
     array_symbols = []
     array_labels = []
     for code, u_array, v_array, u_label in zip(array_pos.index, array_u, array_v, array_label_u_km):
-        leader_lon, leader_lat = utils.uv_to_lonlat(frame, [u_array, u_label], [v_array, -2.4])
+        leader_lon, leader_lat = utils.uv_to_lonlat(frame, [u_array, u_label], [v_array, label_v_km + 0.2])
         array_symbols.append(dict(x=leader_lon, y=leader_lat, pen="0.3p,gray30"))
-        label_lon, label_lat = utils.uv_to_lonlat(frame, [u_label], [-2.6])
-        array_labels.append(dict(x=label_lon[0], y=label_lat[0], text=code, justify="RM", font="6.5p,Helvetica"))
-    array_symbols.append(dict(x=array_pos.lon.values, y=array_pos.lat.values, style="s0.14c", fill="black", pen="0.3p,white"))
+        label_lon, label_lat = utils.uv_to_lonlat(frame, [u_label], [label_v_km])   # GMT clips text at the frame
+        array_labels.append(dict(x=label_lon[0], y=label_lat[0], text=code, justify="RM", font=f"{label_pt}p,Helvetica"))
+    array_symbols.append(dict(x=array_pos.lon.values, y=array_pos.lat.values, style=f"s{square_cm}c", fill="black", pen="0.3p,white"))
     section = pd.read_csv(lengths_file).set_index("name").loc["tulepond_creep_length"]
-    map_png = os.path.join(tmp, "arrays_map_panel.png")
+    map_png = os.path.join(tmp, f"arrays_map_panel{tag}.png")
     gmt_map = pygmt.Figure()
-    with pygmt.config(FONT="8p,Helvetica", FONT_ANNOT_PRIMARY="7p,Helvetica", FONT_LABEL="7p,Helvetica", MAP_FRAME_TYPE="plain",
+    with pygmt.config(FONT=f"{font_pt}p,Helvetica", FONT_ANNOT_PRIMARY=f"{annot_pt}p,Helvetica", FONT_LABEL=f"{annot_pt}p,Helvetica",
+                      MAP_FRAME_TYPE="plain",
                       MAP_FRAME_PEN="0.6p", MAP_TICK_LENGTH_PRIMARY="2p", MAP_LABEL_OFFSET="4p", MAP_ANNOT_OFFSET="3p"):
         utils.fault_map_panel(gmt_map, frame, grid_ll, cpt_event, map_h_cm, trace.ft_lon.values, trace.ft_lat.values, creepmeters,
                               (section.km_lo, section.km_hi), letter=None, colorbar_frame="xa2f1+lFault-parallel displacement (mm)",
@@ -151,8 +156,17 @@ def draw_map(tmp):
     return map_png
 
 
-def draw(map_png, with_insar, name):
-    """Notebook 11 cell 11, the figure half; with_insar=False draws the InSAR line invisible (keeps the legend)."""
+PAPER = dict(fig_w_in=7.2, fig_h_in=4.0, base=7, title_pt=7, legend_pt=6, top_in=0.30, bottom_in=0.62, map_gap_in=0.55,
+             gap_x_in=0.42, gap_y_in=0.55, ms=2.5, lw=0.8, elw=0.6, onset_lw=0.6, ticks=[2016, 2020, 2024],
+             legend_loc="lower right")
+WIDE = dict(fig_w_in=12.3, fig_h_in=5.6, base=13, title_pt=14, legend_pt=12, top_in=0.40, bottom_in=0.80, map_gap_in=0.95,
+            gap_x_in=0.75, gap_y_in=0.80, ms=4.5, lw=1.4, elw=1.0, onset_lw=1.0, ticks=[2016, 2020, 2024],
+            legend_loc="upper left")                # clear of the data, which rises to the right
+
+
+def draw(map_png, with_insar, name, size=PAPER):
+    """Notebook 11 cell 11, the figure half; with_insar=False draws the InSAR line invisible (keeps the legend).
+    size: PAPER (the 7.2 x 4.0 in layout) or WIDE (the full slide figure area)."""
     map_image = plt.imread(map_png)
     dark_pixels = map_image[:, :, :3].mean(axis=2) < 0.25
     longest_run = (0, 0, 0)
@@ -164,20 +178,20 @@ def draw(map_png, with_insar, name):
     _, frame_top_px, frame_bottom_px = longest_run
     image_h_px, image_w_px = map_image.shape[:2]
     assert longest_run[0] > 0.6 * image_h_px
-    fig_w_in, fig_h_in = 7.2, 4.0
-    frame_top_in, frame_bottom_in = fig_h_in - 0.30, 0.62
+    fig_w_in, fig_h_in = size["fig_w_in"], size["fig_h_in"]
+    frame_top_in, frame_bottom_in = fig_h_in - size["top_in"], size["bottom_in"]
     scale_in = (frame_top_in - frame_bottom_in) / (frame_bottom_px - frame_top_px)
     image_bottom_in = frame_bottom_in - (image_h_px - frame_bottom_px) * scale_in
     assert image_bottom_in >= 0.0
     map_w_in = image_w_px * scale_in
-    utils.mpl_paper_style(base=7)
+    utils.mpl_paper_style(base=size["base"])
     fig = plt.figure(figsize=(fig_w_in, fig_h_in))
     ax_map = fig.add_axes([0.02, image_bottom_in / fig_h_in, map_w_in / fig_w_in, image_h_px * scale_in / fig_h_in])
     ax_map.imshow(map_image)
     ax_map.axis("off")
-    utils.panel_title(ax_map, "A", "Mean SSE displacement")
-    panels_left_in = 0.02 * fig_w_in + map_w_in + 0.55
-    panel_gap_x_in, panel_gap_y_in = 0.42, 0.55
+    utils.panel_title(ax_map, "A", "Mean SSE displacement", size=size["title_pt"])
+    panels_left_in = 0.02 * fig_w_in + map_w_in + size["map_gap_in"]
+    panel_gap_x_in, panel_gap_y_in = size["gap_x_in"], size["gap_y_in"]
     panel_w_in = (fig_w_in - 0.08 - panels_left_in - 2 * panel_gap_x_in) / 3
     panel_h_in = (frame_top_in - frame_bottom_in - panel_gap_y_in) / 2
     for i, (code, array) in enumerate(arrays.items()):
@@ -186,14 +200,14 @@ def draw(map_png, with_insar, name):
         bottom_in = frame_top_in - panel_h_in if i < 3 else frame_bottom_in
         ax = fig.add_axes([left_in / fig_w_in, bottom_in / fig_h_in, panel_w_in / fig_w_in, panel_h_in / fig_h_in])
         recent = array.year >= zoom_t0
-        ax.errorbar(array.year[recent], array.cum_mm[recent], yerr=array.std_mm[recent], fmt="o", ms=2.5, color=aa_color,
-                    ecolor=aa_color, elinewidth=0.6, lw=0.8, ls="-", label="Alignment array")
-        ax.plot(insar_dates, insar_slip, "-", lw=0.8, color=insar_color, alpha=1.0 if with_insar else 0.0,
+        ax.errorbar(array.year[recent], array.cum_mm[recent], yerr=array.std_mm[recent], fmt="o", ms=size["ms"], color=aa_color,
+                    ecolor=aa_color, elinewidth=size["elw"], lw=size["lw"], ls="-", label="Alignment array")
+        ax.plot(insar_dates, insar_slip, "-", lw=size["lw"], color=insar_color, alpha=1.0 if with_insar else 0.0,
                 label="InSAR stack, tied" if with_insar else " ")
         for step_epoch in insar_events.onset_lo:
-            ax.axvline(step_epoch, color="0.55", lw=0.6, ls="--", zorder=0)
+            ax.axvline(step_epoch, color="0.55", lw=size["onset_lw"], ls="--", zorder=0)
         ax.set_xlim(zoom_t0, 2026.2)
-        ax.set_xticks([2016, 2020, 2024])
+        ax.set_xticks(size["ticks"])
         y_lo = min(np.nanmin(insar_slip), array.cum_mm[recent].min())      # both records, on both slides
         y_hi = max(np.nanmax(insar_slip), array.cum_mm[recent].max())
         ax.set_ylim(y_lo - 3, y_hi + 3)
@@ -202,9 +216,9 @@ def draw(map_png, with_insar, name):
         if i >= 3:
             ax.set_xlabel("Year")
         if i == 0:
-            ax.legend(fontsize=6, loc="lower right")
+            ax.legend(fontsize=size["legend_pt"], loc=size["legend_loc"])
         title = f"{code}, km {array_pos.km[code]:.1f}" + (f" (n = {n_crossings})" if with_insar else "")
-        utils.panel_title(ax, "BCDEFG"[i], title, size=7)
+        utils.panel_title(ax, "BCDEFG"[i], title, size=size["title_pt"])
     for ext in ("png", "pdf"):
         fig.savefig(out_path(f"{name}.{ext}"), dpi=600)
     plt.close(fig)
@@ -216,3 +230,7 @@ if __name__ == "__main__":
         map_png = draw_map(tmp)
         draw(map_png, False, "arrays_only")
         draw(map_png, True, "arrays_insar")
+        map_png_wide = draw_map(tmp, font_pt=11, annot_pt=10, label_pt=7.5, square_cm=0.2, tag="_wide",
+                                label_v_km=-1.5)
+        draw(map_png_wide, False, "arrays_only_wide", WIDE)
+        draw(map_png_wide, True, "arrays_insar_wide", WIDE)

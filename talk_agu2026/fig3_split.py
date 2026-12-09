@@ -123,8 +123,10 @@ def year_axis(ax):
 
 
 # ----------------------------------------------------------------- panel drawers
-def draw_history(ax):
-    """Paper panel A: the HRKT record with detections, annual surveys, InSAR overlay and the 2015+ inset."""
+def draw_history(ax, note_pt=NOTE_PT, inset_ticks=(2016, 2018, 2020, 2022, 2024), detections_x=1983.55,
+                 loma_y=0.04):
+    """Paper panel A: the HRKT record with detections, annual surveys, InSAR overlay and the 2015+ inset.
+    note_pt, inset_ticks and detections_x let the narrower slide-slot version (8.3 in) keep its notes apart."""
     ax.plot(hrkt.year, hrkt.cum_mm, "o", ms=1.6 * LW, color=array_colour, lw=0.6 * LW, ls="-", zorder=3,
             label=f"Alignment array ({hrkt.year.min():.0f} to {hrkt.year.max():.0f})")
     ax.plot(hrkt_stack.date, hrkt_stack.slip_mm, "-", lw=0.8 * LW, color=insar_colour, zorder=5,
@@ -136,18 +138,18 @@ def draw_history(ax):
     for i, step_epoch in enumerate(windows.query("src == 'insar'").onset_lo):
         ax.axvline(step_epoch, color=onset_line_colour, lw=0.9 * LW, ls="--", zorder=2, label="InSAR detection" if i == 0 else None)
     ax.axvline(float(rain_panel["loma_prieta"]), color="0.25", lw=0.7 * LW, ls=":", zorder=2)
-    ax.text(float(rain_panel["loma_prieta"]) + 0.3, 0.04, "Loma Prieta", transform=ax.get_xaxis_transform(), fontsize=NOTE_PT,
+    ax.text(float(rain_panel["loma_prieta"]) + 0.3, loma_y, "Loma Prieta", transform=ax.get_xaxis_transform(), fontsize=note_pt,
             color="0.25", ha="left", va="bottom", bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1))
     # direct labels in place of the paper's legend (ten rules); positions in data units, clear of the curve
     ax.text(1994.6, 45, "Alignment array", color=array_colour, fontsize=ts.BASE_PT, ha="left", va="top", zorder=6)
     ax.text(2019.5, 256, "InSAR", color=insar_colour, fontsize=ts.BASE_PT, ha="left", va="bottom", zorder=6,
             bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1))     # crosses one dashed line, backed
-    ax.text(0.5 * (dense_era_end + float(rain_panel["insar_start"])), -12, "Annual surveys", color="0.3", fontsize=NOTE_PT,
+    ax.text(0.5 * (dense_era_end + float(rain_panel["insar_start"])), -12, "Annual surveys", color="0.3", fontsize=note_pt,
             ha="center", va="bottom", zorder=6)
-    ax.text(1983.55, -12, "Array detections", color=array_colour, fontsize=NOTE_PT, ha="left", va="bottom", zorder=6)
+    ax.text(detections_x, -12, "Array detections", color=array_colour, fontsize=note_pt, ha="left", va="bottom", zorder=6)
     first_insar_step = float(windows.query("src == 'insar'").onset_lo.min())
     ax.text(first_insar_step, 1.01, "InSAR detections", transform=ax.get_xaxis_transform(), color=onset_line_colour,
-            fontsize=NOTE_PT, ha="left", va="bottom")                           # above the dashed lines, at the 2017 line
+            fontsize=note_pt, ha="left", va="bottom")                           # above the dashed lines, at the 2017 line
     ts.ylabel_top(ax, "Cumulative slip (mm)")
     ax.set_xlabel("Year")
     year_axis(ax)
@@ -161,12 +163,12 @@ def draw_history(ax):
     for step_epoch in windows.query("src == 'insar'").onset_lo:
         inset.axvline(step_epoch, color="0.7", lw=0.5 * LW, ls="--", zorder=0)
     inset.set_xlim(zoom_t0, data_end_yr)
-    inset.set_xticks([2016, 2018, 2020, 2022, 2024])
+    inset.set_xticks(list(inset_ticks))
     inset.set_yticks([0, 20, 40, 60])                  # the paper's inset ticks
-    inset.tick_params(labelsize=NOTE_PT, length=3, pad=2)
+    inset.tick_params(labelsize=note_pt, length=3, pad=2)
     for side in ("top", "right"):
         inset.spines[side].set_visible(True)
-    inset.text(0.04, 0.95, "HRKT since 2015", transform=inset.transAxes, fontsize=NOTE_PT, va="top")
+    inset.text(0.04, 0.95, "HRKT since 2015", transform=inset.transAxes, fontsize=note_pt, va="top")
 
 
 def draw_onsets(fig, ax):
@@ -282,3 +284,12 @@ ax_d = place(fig, 6.95, BOTTOM, W - 6.95 - 0.45, AX_H)
 draw_intervals(ax_c, "A")
 draw_forecast(ax_d, "B")
 save(fig, "fig3_intervals_forecast")
+
+# 6. HRKT history at its slot on the slide "SSEs at the HRKT alignment array since the 1980s" (Dani, 9 Dec: the
+# full-width figure was squeezed into an 8.31 x 4.88 in box beside the text; drawn at that size, insert at 100 %)
+SLOT_W, SLOT_H = 8.3, 4.9
+fig = plt.figure(figsize=(SLOT_W, SLOT_H))
+ax = place(fig, 0.75, BOTTOM, SLOT_W - 0.95, SLOT_H - BOTTOM - 0.85)
+draw_history(ax, note_pt=ts.SMALL_PT, inset_ticks=(2016, 2020, 2024), loma_y=0.12)   # above "Array detections"
+title(ax, "HRKT alignment array, detected events shaded")
+save(fig, "fig3_hrkt_history_slot")
