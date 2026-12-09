@@ -24,6 +24,8 @@ from scipy.interpolate import griddata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fig2_split as f2                                   # loads the model products and asserts as fig2_split
 import insar_utils as utils
+import model_config as cfg
+import pandas as pd
 
 # ----------------------------------------------------------------- fonts (pt) at 100 % on the slide
 PT_ANNOT, PT_LABEL = 11, 12
@@ -90,6 +92,25 @@ def model_maps(fig, lim):
                      frame=[f"xa{max(1, round(lim / 2)):g}", "y+lmm"])
 
 
+def depth_scan_range_km():
+    """Notebook 10's fixed-depth forward-model scan, noise test 16th-84th percentile of the best depth (registry)."""
+    registry = pd.read_csv(os.path.join(os.path.dirname(cfg.sensitivity_dir), "outputs", "registry.csv"), comment="#")
+    value = dict(zip(registry.iloc[:, 0], registry.iloc[:, 1]))
+    top_m, bottom_m = float(value["10_depth_scan_noise_p16_m"]), float(value["10_depth_scan_noise_p84_m"])
+    assert (round(top_m), round(bottom_m)) == (500, 616), (top_m, bottom_m)     # the paper's 500-616 m
+    return top_m / 1e3, bottom_m / 1e3
+
+
+def basin_base_km():
+    """SFSVM sediment / basement contact on the west side of the fault (scripts/sensitivity/basement_depth.py):
+    median over the 50-500 m points west of the trace at each crossing, km along strike and depth in km."""
+    table = pd.read_csv(os.path.join(cfg.sensitivity_dir, "basement_depth.csv"))
+    west = table[table.side == "west"].groupby("km").basement_top_m.median()
+    band = west[west.index.to_series().between(58.2, 60.2)]
+    assert band.median() == 700.0, band.median()          # registry 10_basement_west_band_median_m
+    return west.index.values.astype(float), west.values / 1e3
+
+
 def step_and_slip(fig):
     """C: the 60-150 m cross-fault step along strike, InSAR vs 3D model; D: slip at depth (cells 21-23)."""
     km_view = [54.0, 65.0]
@@ -130,6 +151,27 @@ def step_and_slip(fig):
     frame_l = ["WSrt", "xa2f1+lDistance from Point Pinole (km)", "ya0.5f0.25+lDepth (km)"]
     fig.basemap(region=region_l, projection=proj_l, frame=frame_l)
     fig.grdimage(grid=grid_l, cmap=cpt_l, nan_transparent=True)
+    # Dani, 9 Dec: light white cross-hatch over the forward-model (fixed-depth scan) noise-test depth range, and the
+    # SFSVM basin base on the west side of the fault as a thick white line
+    hatch_top, hatch_bottom = depth_scan_range_km()
+    hatch_file = os.path.join(f2.cpt_dir, "hatch_slide.txt")
+    km_per_cm = (km_view[1] - km_view[0]) / Wk
+    depth_per_cm = z_max / Hl
+    band_cm = (hatch_bottom - hatch_top) / depth_per_cm
+    with open(hatch_file, "w") as handle:
+        for direction in (1, -1):                         # two diagonal families = cross hatch, 45 deg on the page
+            for x0_cm in np.arange(-band_cm, Wk + band_cm, 0.22):
+                x_ends = np.array([x0_cm, x0_cm + direction * band_cm])
+                handle.write(">\n")
+                handle.write(f"{km_view[0] + x_ends[0] * km_per_cm:.4f} {hatch_bottom:.4f}\n")
+                handle.write(f"{km_view[0] + x_ends[1] * km_per_cm:.4f} {hatch_top:.4f}\n")
+    fig.plot(data=hatch_file, pen="0.5p,white@35")
+    basin_km, basin_km_depth = basin_base_km()
+    fig.plot(x=basin_km, y=basin_km_depth, pen="3p,white")
+    fig.text(x=float(basin_km[0]) + 0.1, y=float(basin_km_depth[0]) - 0.04, text="Basin base (SFSVM)", justify="LB",
+             font=f"{PT_ANNOT}p,Helvetica,white")
+    fig.text(x=km_view[1] - 0.25, y=hatch_top - 0.03, text=f"Forward-model depth {1e3 * hatch_top:.0f}-{1e3 * hatch_bottom:.0f} m",
+             justify="RB", font=f"{PT_ANNOT}p,Helvetica,white")          # right end: clear of the basin line
     fig.basemap(region=region_l, projection=proj_l, frame=["WSrt", "xa2f1", "ya0.5f0.25"])
     fig.text(position="TL", text="D", justify="BL", offset=f"0c/{y_top_label}c", font=F_LETTER, no_clip=True)
     fig.text(position="BL", text="North", justify="BL", offset="0.15c/0.15c", font=f"{PT_ANNOT}p,Helvetica,white")
