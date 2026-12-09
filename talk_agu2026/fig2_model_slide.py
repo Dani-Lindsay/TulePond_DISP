@@ -167,8 +167,8 @@ def step_and_slip(fig):
              fill="white", pen="0.6p,black", close=True)
     fig.text(x=creek_hi, y=seis_top_km - 0.03, text="Williams et al. 2005", justify="RB",
              font=f"{PT_ANNOT}p,Helvetica,white")
-    fig.text(x=km_view[1] - 0.25, y=hatch_top - 0.03, text=f"Forward-model depth {1e3 * hatch_top:.0f}-{1e3 * hatch_bottom:.0f} m",
-             justify="RB", font=f"{PT_ANNOT}p,Helvetica,white")          # right end, clear of the Williams label
+    fig.text(x=km_view[1] - 0.25, y=hatch_bottom + 0.03, text=f"Forward-model depth {1e3 * hatch_top:.0f}-{1e3 * hatch_bottom:.0f} m",
+             justify="RT", font=f"{PT_ANNOT}p,Helvetica,white")          # Dani: below the hatch, right end
     fig.basemap(region=region_l, projection=proj_l, frame=["WSrt", "xa2f1", "ya0.5f0.25"])
     fig.text(position="TL", text="D", justify="BL", offset=f"0c/{y_top_label}c", font=F_LETTER, no_clip=True)
     fig.text(position="BL", text="North", justify="BL", offset="0.15c/0.15c", font=f"{PT_ANNOT}p,Helvetica,white")
