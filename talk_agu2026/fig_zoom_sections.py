@@ -189,6 +189,7 @@ for sec in (OAK, TULE):
 # ----------------------------------------------------------------- drawing
 SYM, green, orange = f1.SYM, f1.green, f1.orange
 SEIS_SCALE = 0.5                                 # Dani, 9 Dec: earthquakes half Fig 1B's size
+REP_SCALE = 0.75                                 # Dani, 9 Dec (later): repeaters a bit bigger than that
 col_w = (3.3, 3.3, 3.3)                          # Dani, 9 Dec: six equally shaped boxes (in)
 col_gap = (0.3, 0.9)                             # the second holds C/F's y axis; colour bars sit under the panels
 frame_h, row_gap = 2.05, 0.7                     # the gap holds the top row's colour bars
@@ -239,7 +240,7 @@ def draw_row(fig, sec, letters, bottom_row, tmp):
     s = sec["seis"]
     fig.plot(x=s.YYYY.values, y=s.km.values, style="c", size=SEIS_SCALE * SYM * (0.05 + 0.05 * np.clip(s.Mag.values, 0, 5)),
              fill=s.Depth.values, cmap=f1.cpt_dep, pen=f"{0.25 * SYM:.2f}p,white")
-    fig.plot(x=sec["cre"].YYYY.values, y=sec["cre"].km.values, style=f"s{SEIS_SCALE * 0.16 * SYM:.3f}c", fill="white",
+    fig.plot(x=sec["cre"].YYYY.values, y=sec["cre"].km.values, style=f"s{REP_SCALE * 0.16 * SYM:.3f}c", fill="white",
              pen=f"{0.5 * SYM:.2f}p,black")
     for edge in sec["band"]:
         fig.plot(x=[t0, t1], y=[edge, edge], pen=f"{0.7 * SYM:.2f}p,gray25,6_4")
@@ -287,11 +288,11 @@ def main():
         fig.shift_origin(xshift=f"-{col_x[2]:.2f}i")
         key = f1.write_spec(os.path.join(tmp, "key.txt"), [
             f"S 0.15i c {SEIS_SCALE * 0.2 * SYM / 2.54:.3f}i - {0.5 * SYM:.2f}p,black 0.3i Earthquakes ({REFS['seis']})",
-            f"S 0.15i s {SEIS_SCALE * 0.16 * SYM / 2.54:.3f}i white {0.5 * SYM:.2f}p,black 0.3i Repeaters: {REFS['cre']}",
-            f"S 0.15i - 0.27i - {0.7 * SYM:.2f}p,gray25,6_4 0.34i Stacked crossings"], ncol=3)   # Dani, 9 Dec: these three only
+            f"S 0.15i s {REP_SCALE * 0.16 * SYM / 2.54:.3f}i white {0.5 * SYM:.2f}p,black 0.3i Repeaters: {REFS['cre']}",
+            f"S 0.15i - 0.27i - {0.7 * SYM:.2f}p,gray25,6_4 0.34i Stacked crossings"])   # Dani, 9 Dec: these three only, stacked under the middle column
         with pygmt.config(FONT_ANNOT_PRIMARY="12p,Helvetica"):
-            fig.legend(spec=key, position=f"x-0.3i/-1.3i+jTL+w{col_x[2] + col_w[2] + 0.3:.2f}i", box=False)
-        # earthquake depth bar under F, below "Year"; the key runs the full width under it
+            fig.legend(spec=key, position=f"x{col_x[1] + col_w[1] / 2:.2f}i/-1.05i+jTC+w3.7i", box=False)
+        # earthquake depth bar under F, below "Year"
         f1.bar_h(fig, 1.2, f1.cpt_dep, col_x[2] + 0.05, -0.8, "xa4f2", annot_pt=12, label_pt=12)
         fig.text(position="BL", text="Earthquake depth (km)", justify="LM", offset=f"{col_x[2] + 1.35:.2f}i/-0.87i", font="12p,Helvetica",
                  no_clip=True, region=[0, 1, 0, 1], projection=f"X{col_w[2]}i/{frame_h}i")
