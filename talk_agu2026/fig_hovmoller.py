@@ -4,7 +4,7 @@ Run from the repo root:
     TULEPOND_DATA_DIR=~/work/proj_TulePond_DISP ~/miniforge3/envs/opera_disp_feb13/bin/python talk_agu2026/fig_hovmoller.py
 
 Data, masking, colour map (Crameri vik, no data white), colour limits, the blank columns for gaps longer than 45 d, the
-five Tule Pond onset arrows (on the paper's panels A, B, D, F) and the Tule Pond bar are those of
+five Tule Pond onset arrows (on the paper's panels A, B, D, F, and in the talk also C) and the Tule Pond bar are those of
 14_paper_figures.ipynb section 16 (cell 34). Only layout, size and text change. The dashed "Fig. 1B window" is not drawn.
 
 Outputs (talk_style.OUT_DIR):
@@ -117,7 +117,7 @@ hov_panels["F"] = (hov_dates, to_km_hov(hov_lats), hov_zero_rows(hov_fp))
 hov_lim = {"A": 35, "B": 70, "C": 6, "D": 6, "E": 10, "F": 80}             # mm, the paper's limits
 hov_cmap = cmc.vik.copy()
 hov_cmap.set_bad("white")                                                 # no data white, as in the paper code
-hov_arrow_panels = "ABDF"                                                 # the paper's arrow panels
+hov_arrow_panels = "ABCDF"   # the paper arrows A, B, D, F; the talk adds C (ascending detrended; Dani, 8 Dec)
 hov_t_lim = (min(p[0][0] for p in hov_panels.values()) - 0.1, max(p[0][-1] for p in hov_panels.values()) + 0.1)
 hov_y_lim = (to_km_hov([hov_lats.min()])[0] + 1, to_km_hov([hov_lats.max()])[0] - 1)   # north (0 km) at the top
 
