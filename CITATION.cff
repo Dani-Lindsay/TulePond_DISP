@@ -15,10 +15,11 @@ identifiers:
     description: The code, all versions (Zenodo)
   - type: doi
     value: 10.5281/zenodo.23934127
-    description: The code at release v1.0.0, the paper's run (Zenodo)
+    description: The code at release v1.0.0, the submitted paper's run (Zenodo)
   - type: doi
     value: 10.5281/zenodo.23850500
     description: The data and results of the paper (Zenodo)
 repository-code: "https://github.com/Dani-Lindsay/TulePond_DISP"
 license: MIT
-date-released: 2026-11-04
+version: 1.1.0
+date-released: 2026-12-24
