@@ -30,17 +30,19 @@ if [ $# -gt 0 ]; then
     nbs=""
     for n in "$@"; do nbs="$nbs $(ls ${n}*.ipynb)"; done
 else
-    # Name order, except that 01_prep_figures runs right after 01_prep_inputs (it draws the inputs' figures)
+    # Name order, except that 01_prep_figures runs right after 01_prep_inputs (it draws the inputs' figures) and
+    # 14_paper_figures runs last (it collects the figures of every other notebook, 17's included)
     nbs=""
     for nb in $(ls [0-9][0-9]*_*.ipynb); do
         case "$nb" in
-            01_prep_figures*) continue ;;
+            01_prep_figures*|14_paper_figures*) continue ;;
         esac
         nbs="$nbs $nb"
         case "$nb" in
             01_prep_inputs*) nbs="$nbs $(ls 01_prep_figures*.ipynb)" ;;
         esac
     done
+    nbs="$nbs $(ls 14_paper_figures*.ipynb)"
 fi
 
 # the HTML copies go to the results directory (TulePond_filepaths.executed_dir), not into the repo

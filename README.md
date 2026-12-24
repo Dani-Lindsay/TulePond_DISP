@@ -53,7 +53,8 @@ before it, never their code, and writes its own products, figures and a stats fi
 
 ## Notebooks
 
-`run_all.sh` runs them in name order, except that `01_prep_figures` runs right after `01_prep_inputs`.
+`run_all.sh` runs them in name order, except that `01_prep_figures` runs right after `01_prep_inputs` and
+`14_paper_figures` runs last (it collects the figures of the other notebooks, 17's included).
 
 | Notebook | Does | Paper figures |
 |---|---|---|
