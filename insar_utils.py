@@ -469,7 +469,8 @@ def utm_grid_to_lonlat(values, x_first, x_step, y_first, y_step, to_utm, corners
 
 def fault_map_panel(fig, frame, grid, cpt, map_h_cm, trace_lon, trace_lat, creepmeters, sse_u_km,
                     letter="A", title="Hayward Fault", colorbar_frame=None, extra_symbols=(), extra_labels=(),
-                    u_range_km=FAULT_MAP_U_KM, half_km=FAULT_MAP_HALF_KM, scale_km=5):
+                    u_range_km=FAULT_MAP_U_KM, half_km=FAULT_MAP_HALF_KM, scale_km=5, north_arrow_km=4.0,
+                    north_arrow_at="top"):
     """Draw the rotated fault map of Fig 1A at the current origin of a pygmt figure. The same panel is used
     by 14 (Fig 1A), 05 (the validation supplementary figure) and 11 (the alignment-array supplementary
     figure); only the field, its colours, the extra symbols and the panel letter differ.
@@ -488,8 +489,9 @@ def fault_map_panel(fig, frame, grid, cpt, map_h_cm, trace_lon, trace_lat, creep
     right), at true scale: the height is map_h_cm and the width follows from it.
     Fonts and frame pens are the caller's pygmt.config. u_range_km and half_km crop the map to part of the
     fault (11 draws km 42-70 only); creepmeters and city names outside the crop are left out. scale_km is the
-    length of the scale bar (km). Returns the map
-    width in cm.
+    length of the scale bar (km). north_arrow_km is the length of the north arrow (km on the ground) and
+    north_arrow_at its corner on the east side, "top" or "bottom" (11's crop puts a shorter arrow at the bottom,
+    clear of the trace). Returns the map width in cm.
     Source: written for this project (pygmt)."""
     import pygmt
     region, (lon_c, lat_c), corners = fault_map_corners(frame, u_range_km, half_km)
@@ -558,16 +560,21 @@ def fault_map_panel(fig, frame, grid, cpt, map_h_cm, trace_lon, trace_lat, creep
         fig.text(position="TL", text=f"@%Helvetica-Bold%{letter}@%% @:7p:{title}@::", justify="BL", offset="0c/0.12c",
                  font="9p,Helvetica", no_clip=True)
     fig.basemap(region=region, projection=projection, frame=["lrtb"], map_scale=f"jBL+w{scale_km:g}k+o0.3c/0.4c")   # frame on top, scale bar
-    # north arrow, top right: a 4 km geographic vector due north (GMT geovector, so its direction and length are true
+    # north arrow, top right (or bottom right): a north_arrow_km geographic vector due north (GMT geovector, so its direction and length are true
     # on the oblique map), "N" under its tail, on one translucent white box (the 30 % of text_backed). North is turned
     # clockwise off page-up, so the tip leans east: the box spans the tail (u0, v0) to the tip (u0 - du, v0 + dv)
-    arrow_km = 4.0
+    assert north_arrow_at in ("top", "bottom"), north_arrow_at
+    arrow_km = north_arrow_km
     turn = np.radians(180.0 - frame["strike_deg"])        # angle of true north east of page-up (strike 146.5 -> 33.5 deg)
     du, dv = arrow_km * np.cos(turn), arrow_km * np.sin(turn)
     assert du > 0 and dv > 0, "the arrow layout assumes north leans east of page-up"
-    pad_km, label_km = 1.0, 2.6                           # margin round the arrow; room for the N under the tail
+    pad_km = 1.0 * arrow_km / 4.0                         # margin round the arrow (1 km for the 4 km arrow)
+    label_km = 2.6 * arrow_km / 4.0                       # room for the N under the tail (2.6 km for the 4 km arrow)
     v0 = half_km - 0.5 - pad_km - dv                      # the box's east edge 0.5 km inside the frame
-    u0 = u_north + 0.5 + pad_km + du                      # the box's top edge 0.5 km inside the frame
+    if north_arrow_at == "top":
+        u0 = u_north + 0.5 + pad_km + du                  # the box's top edge 0.5 km inside the frame
+    else:
+        u0 = u_south - 0.5 - label_km                     # the box's bottom edge 0.5 km inside the frame
     box_u = [u0 - du - pad_km, u0 - du - pad_km, u0 + label_km, u0 + label_km]
     box_v = [v0 - pad_km, v0 + dv + pad_km, v0 + dv + pad_km, v0 - pad_km]
     box_lon, box_lat = uv_to_lonlat(frame, box_u, box_v)
