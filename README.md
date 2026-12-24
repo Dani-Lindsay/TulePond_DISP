@@ -8,32 +8,8 @@ This repository contains the code that reproduces every figure and every number 
 [doi:10.5281/zenodo.23850500](https://doi.org/10.5281/zenodo.23850500). The code is archived on Zenodo at each release:
 all versions, resolving to the latest, [doi:10.5281/zenodo.23934126](https://doi.org/10.5281/zenodo.23934126); release
 v1.0.0 of 4 November 2026, the submitted paper's run, [doi:10.5281/zenodo.23934127](https://doi.org/10.5281/zenodo.23934127);
-release v1.1.0, after review, is the current code (what changed is listed below). Please cite the paper, the data record
+release v1.1.0, after review, is the current code (what changed is listed at the end of this file). Please cite the paper, the data record
 and the code (`CITATION.cff`). The code is under the MIT licence (`LICENSE`); the data in the Zenodo record are CC BY 4.0.
-
-## Releases: what stayed fixed and what changed after review
-
-The post-review release (v1.1.0) adds checks and two notebooks to the 4 November 2026 release (v1.0.0). The data record
-is the same, the detection, the slip models and the forecast are unchanged, and 772 of the 775 numbers v1.0.0 registered
-are unchanged (compared from the two releases' `outputs/registry.csv`). The forecast issued on 4 November 2026 was not
-re-issued: same method, same draws, same dates.
-
-| Part | Nov 4 release (v1.0.0) | Post-review release (v1.1.0) |
-|---|---|---|
-| Input data | Zenodo record 23850500 | Unchanged. Three public inputs are added, read from their sources (not in the record): the NCEDC double-difference earthquake catalogue (`external_inputs/dbsearch.801223`), the ACWD Groundwater Monitoring Reports (`external_inputs/ACWD_GWMR_archive`), and the +/-100 m and +/-50 m along-strike streams of `data_prep/run07_aperture_sweep.py --x-widths 0.1 0.05` |
-| Preparation chain (`data_prep/`, 01-03) | | Unchanged. `run07` gains `--x-widths`; 01 fingerprints the NCEDC catalogue; 01_prep_figures registers the GNSS correction at ZOA1 |
-| Event detection, onsets, steps, extent (04) | | Unchanged. Added: the along-strike window test (section 10b) and the InSAR rates against Johnson et al. (2022). The seismicity counts now use the public NCEDC double-difference catalogue instead of a catalogue that is not public: within 2 km of the trace, 91 earthquakes in the 20 km window (was 231), 29 in the SSE section (was 57), 7 in the peak-slip zone (was 11); the "relocated" sub-counts are dropped (every event of the double-difference catalogue is relocated). Repeating-earthquake counts unchanged |
-| Validation (05) | | Unchanged. Added: the COZ1 agreement against the number of crossings averaged |
-| Event field and slip models (06-10) | | Unchanged. Added: the rigidity contrast east and west of the trace (09, section 4b) |
-| Alignment arrays (11) | | Unchanged. Added: the event and quiet interval medians of every array since 2015. The map's north arrow is shorter and sits clear of the trace |
-| Rainfall (12) | | Unchanged. Added: rule A over its range of thresholds |
-| Forecast (13) | Issued 4 November 2026 | Unchanged |
-| Paper figures (14) | | Fig 1: north arrow; B's earthquakes from the NCEDC double-difference catalogue, smaller symbols; D's creepmeter bars are notebook 05's block-bootstrap 95 % confidence intervals; E's label counts the crossings with data (20 of 21). Fig 2: lake labels, Mw label, and H adds the 3D model's vertical. Fig 3A: darker shading of the annual surveys. The acquisitions figure (now drawn here from 03's products) marks the five SSE onsets. The images inside Figs 1 and 2 are drawn at 600 dpi. No number changes. The check that collects the figures now asks whether an upstream notebook changed the files a figure's notebook read, not only when it ran |
-| Check of the 2025 code (15) | | Unchanged |
-| Groundwater head (16) | Not in v1.0.0 | New: the fall-to-spring rise in groundwater head beside the SSE section from the public ACWD reports, as a pore-pressure change and a change in fault strength |
-| Revision analyses (17) | Not in v1.0.0 | New: the InSAR record sampled on the HRKT alignment array's survey dates; the SSE section, peak-slip zone and steps under other processing choices (smoothing, threshold, cross-fault bin); each event's own extent; the spread of the steps |
-| Data S1 builder (`scripts/data_S1/`) | Not in v1.0.0 | New: writes Data S1 (the data behind each figure panel) from a run's products |
-| Registered numbers | 775 | 772 unchanged, 3 changed (the seismicity counts above), 2 dropped (the relocated sub-counts), 75 added by 01, 04, 05, 09, 11, 12 and 16, plus the `17_*` numbers |
 
 ## Overview
 
@@ -191,3 +167,27 @@ creep series agree (correlation 0.97, RMS 0.44 mm) and all five slip events appe
 output, which ends in August 2024, already shows the first four events (correlation 0.975, RMS 0.49 mm with the current
 series; the fifth began in December 2024), so the signal was established before AI-assisted code was used. Claude also
 suggested wording edits to the manuscript; the authors wrote and verified all text.
+
+## Releases: what stayed fixed and what changed after review
+
+The post-review release (v1.1.0) adds checks and two notebooks to the 4 November 2026 release (v1.0.0). The data record
+is the same, the detection, the slip models and the forecast are unchanged, and 772 of the 775 numbers v1.0.0 registered
+are unchanged (compared from the two releases' `outputs/registry.csv`). The forecast issued on 4 November 2026 was not
+re-issued: same method, same draws, same dates.
+
+| Part | Nov 4 release (v1.0.0) | Post-review release (v1.1.0) |
+|---|---|---|
+| Input data | Zenodo record 23850500 | Unchanged. Three public inputs are added, read from their sources (not in the record): the NCEDC double-difference earthquake catalogue (`external_inputs/dbsearch.801223`), the ACWD Groundwater Monitoring Reports (`external_inputs/ACWD_GWMR_archive`), and the +/-100 m and +/-50 m along-strike streams of `data_prep/run07_aperture_sweep.py --x-widths 0.1 0.05` |
+| Preparation chain (`data_prep/`, 01-03) | | Unchanged. `run07` gains `--x-widths`; 01 fingerprints the NCEDC catalogue; 01_prep_figures registers the GNSS correction at ZOA1 |
+| Event detection, onsets, steps, extent (04) | | Unchanged. Added: the along-strike window test (section 10b) and the InSAR rates against Johnson et al. (2022). The seismicity counts now use the public NCEDC double-difference catalogue instead of a catalogue that is not public: within 2 km of the trace, 91 earthquakes in the 20 km window (was 231), 29 in the SSE section (was 57), 7 in the peak-slip zone (was 11); the "relocated" sub-counts are dropped (every event of the double-difference catalogue is relocated). Repeating-earthquake counts unchanged |
+| Validation (05) | | Unchanged. Added: the COZ1 agreement against the number of crossings averaged |
+| Event field and slip models (06-10) | | Unchanged. Added: the rigidity contrast east and west of the trace (09, section 4b) |
+| Alignment arrays (11) | | Unchanged. Added: the event and quiet interval medians of every array since 2015. The map's north arrow is shorter and sits clear of the trace |
+| Rainfall (12) | | Unchanged. Added: rule A over its range of thresholds |
+| Forecast (13) | Issued 4 November 2026 | Unchanged |
+| Paper figures (14) | | Fig 1: north arrow; B's earthquakes from the NCEDC double-difference catalogue, smaller symbols; D's creepmeter bars are notebook 05's block-bootstrap 95 % confidence intervals; E's label counts the crossings with data (20 of 21). Fig 2: lake labels, Mw label, and H adds the 3D model's vertical. Fig 3A: darker shading of the annual surveys. The acquisitions figure (now drawn here from 03's products) marks the five SSE onsets. The images inside Figs 1 and 2 are drawn at 600 dpi. No number changes. The check that collects the figures now asks whether an upstream notebook changed the files a figure's notebook read, not only when it ran |
+| Check of the 2025 code (15) | | Unchanged |
+| Groundwater head (16) | Not in v1.0.0 | New: the fall-to-spring rise in groundwater head beside the SSE section from the public ACWD reports, as a pore-pressure change and a change in fault strength |
+| Revision analyses (17) | Not in v1.0.0 | New: the InSAR record sampled on the HRKT alignment array's survey dates; the SSE section, peak-slip zone and steps under other processing choices (smoothing, threshold, cross-fault bin); each event's own extent; the spread of the steps |
+| Data S1 builder (`scripts/data_S1/`) | Not in v1.0.0 | New: writes Data S1 (the data behind each figure panel) from a run's products |
+| Registered numbers | 775 | 772 unchanged, 3 changed (the seismicity counts above), 2 dropped (the relocated sub-counts), 75 added by 01, 04, 05, 09, 11, 12 and 16, plus the `17_*` numbers |
