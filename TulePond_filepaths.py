@@ -460,7 +460,7 @@ paths_out = {nb: os.path.join(out_dir, nb) for nb in (
     "04_event_detection", "05_validation", "06_event_field_geometry",
     "07_model_data", "08_model_homogeneous", "09_model_3d", "10_model_sensitivity",
     "11_alignment_arrays", "12_rain_seasonality", "13_forecast", "14_paper_figures", "15_check_original_2025_code",
-    "16_groundwater_head")}
+    "16_groundwater_head", "17_revision_analyses")}
 
 
 # ------------------------
