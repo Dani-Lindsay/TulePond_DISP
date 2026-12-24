@@ -221,14 +221,10 @@ common_paths = {
     # the analysis AOI (catalogue clipping in notebook 04, the GNSS ROI in
     # run00, the TROPO crop in run03) is unaffected.
     "aoi_bbox_disp": (-122.494858, 37.269967, -121.711070, 38.10),
-    # the relocated catalogue of the Hayward area (2000-2025; B. Rong, from the machine-learning statewide catalogue of
-    # Rong et al. 2026, SCEC poster 145): the cross-correlation relocation where an event was relocated, the absolute
-    # location otherwise, one row per event
-    "growclust_cat": os.path.join(inputs_dir, "Bo_growclust", "hayward_growclust_catalog_relocated_plus_unrelocated.csv"),
     # The public NCEDC double-difference catalogue (Waldhauser & Schaff 2008; Waldhauser 2009 real-time DD, all events here;
     # NCEDC doi:10.7932/NCEDC), NCEDC "readable" format, saved unchanged. Search downloaded 2026-11-06: 2015 to 2027,
-    # M >= 0, depth 0-10 km, lat 34.5-42, lon -126 to -117.76, earthquakes only. Fig 1B draws these earthquakes
-    # (notebook 14) in place of the growclust catalogue above, which is not public.
+    # M >= 0, depth 0-10 km, lat 34.5-42, lon -126 to -117.76, earthquakes only. Notebook 04 counts these earthquakes
+    # near the section and Fig 1B (notebook 14) draws them.
     "dd_cat_ncedc": os.path.join(inputs_dir, "dbsearch.801223"),
 
     # The cross-fault aperture sweep (data_prep/run07_aperture_sweep.py, notebook 03's chain per bin). Notebook 05

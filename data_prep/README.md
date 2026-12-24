@@ -74,7 +74,7 @@ Zenodo record: get them from their sources and place them at the paths in `TuleP
 | USGS creepmeter records (`*.10min.gz`) | Langbein et al. (2024), USGS; the `.gz` copies are the ones the notebooks read |
 | Bay Area alignment arrays v3.0 | USGS |
 | Repeating-earthquake catalogues | T. Taira (GEN3); Waldhauser & Schaff (2021) |
-| Relocated seismicity | B. Rong, from the statewide catalogue of Rong et al. (2026, SCEC poster 145) |
+| Earthquake catalogue (`dbsearch.801223`) | NCEDC double-difference catalogue (Waldhauser & Schaff 2008; Waldhauser 2009), doi:10.7932/NCEDC; the search is given in `TulePond_filepaths.common_paths["dd_cat_ncedc"]` |
 | Mapped fault trace (`hayward_fault_trace_*.kml`) | mapped by hand in QGIS from the USGS Quaternary faults plus the steps visible in the velocity fields; notebook 01 rebuilds the 100 m crossings from it and asserts they match the archived copy |
 | Creep-event catalogue | Gittins et al. (2026) |
 | Creep-rate compilation | Johnson et al. (2022) |

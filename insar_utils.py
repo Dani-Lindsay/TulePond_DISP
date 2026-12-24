@@ -945,33 +945,10 @@ def _decimal_year_from_ymdhms(yr, mo, dy, hr, mn, sc):
     return 2000.0 + (t - EPOCH_2000).dt.total_seconds() / (DAYS_PER_YEAR * 86400.0)
 
 
-def load_growclust_catalog(path, bbox=None):
-    """The relocated catalogue of the Hayward area (2000-2025; B. Rong, from the
-    statewide catalogue of Rong et al. 2026): latitude/longitude/depth_km hold
-    the cross-correlation relocation where the event was relocated (nbranch > 1)
-    and the absolute location otherwise. Returns the common schema YYYY (decimal year), Lon, Lat, Depth
-    (km), Mag, evID, source; clipped to bbox (W, S, E, N, deg) if given."""
-    df = pd.read_csv(path)
-    need = ["yr", "mon", "day", "hr", "min", "sec", "latitude", "longitude", "depth_km", "magnitude", "evid", "nbranch"]
-    missing = [c for c in need if c not in df.columns]
-    assert not missing, f"growclust catalogue missing columns: {missing}"
-    out = df[["latitude", "longitude", "depth_km", "magnitude", "evid", "nbranch"]].rename(
-        columns={"latitude": "Lat", "longitude": "Lon", "depth_km": "Depth", "magnitude": "Mag", "evid": "evID"})
-    out["YYYY"] = _decimal_year_from_ymdhms(df.yr.astype(int), df.mon.astype(int), df.day.astype(int),
-                                            df.hr.astype(int), df["min"].astype(int), df.sec.astype(float))
-    out["source"] = np.where(out.nbranch > 1, "growclust", "ncss_unrelocated")
-    out = out.dropna(subset=["YYYY", "Lat", "Lon", "Depth", "Mag"])
-    assert not out.evID.duplicated().any(), "duplicate evid in the growclust file"
-    if bbox is not None:
-        w, s, e, n = bbox
-        out = out[(out.Lon >= w) & (out.Lon <= e) & (out.Lat >= s) & (out.Lat <= n)]
-    return out.reset_index(drop=True)
-
-
 def load_ncedc_dd_catalog(path, bbox=None):
     """The NCEDC double-difference catalogue in the NCEDC "readable" format (fixed-width, a dashed line under the header):
-    Date (YYYY/MM/DD), Time (HH:MM:SS.ss, UTC), Lat, Lon, Depth (km), Mag, Magt, ..., Event ID. Returns the common schema
-    of load_growclust_catalog: YYYY (decimal year), Lon, Lat, Depth (km), Mag, evID, source ('ncedc_dd'); clipped to
+    Date (YYYY/MM/DD), Time (HH:MM:SS.ss, UTC), Lat, Lon, Depth (km), Mag, Magt, ..., Event ID. Returns the catalogue
+    schema used by catalog_window: YYYY (decimal year), Lon, Lat, Depth (km), Mag, evID, source ('ncedc_dd'); clipped to
     bbox (W, S, E, N, deg) if given. Every row must parse (asserted)."""
     dd = pd.read_fwf(path, skiprows=[1])
     dd.columns = [c.strip() for c in dd.columns]
@@ -994,8 +971,8 @@ def load_ncedc_dd_catalog(path, bbox=None):
 def catalog_window(cat, fault_profiles_path, t0, t1, km_lo, km_hi, max_dist_km=2.0):
     """Notebook 04's selection of a catalogue for Fig 1B (section 13): the events within max_dist_km of the trace
     (|dist_fault_km|, project_to_fault), with t0 <= YYYY <= t1, and km_lo <= km <= km_hi, where km is the along-fault
-    distance from Point Pinole of the nearest trace vertex (lat_to_km_map). cat: the common catalogue schema
-    (load_growclust_catalog, load_ncedc_dd_catalog), already clipped to the AOI. Returns the window, with
+    distance from Point Pinole of the nearest trace vertex (lat_to_km_map). cat: the catalogue schema of
+    load_ncedc_dd_catalog, already clipped to the AOI. Returns the window, with
     dist_fault_km, ft_lat and km added."""
     near = project_to_fault(cat, pd.read_csv(fault_profiles_path))
     near = near[(near.dist_fault_km.abs() <= max_dist_km) & (near.YYYY >= t0) & (near.YYYY <= t1)].copy()

@@ -41,7 +41,7 @@ SKIP = ["*/.DS_Store", "*/__pycache__/*", "*/_to_delete*", "*/retired_*", "*.pyc
 # 15's MintPy-format crop of the descending stack (11 GB), rebuilt by every run of 15 from the deposited stack
 SKIP += ["*/15_check_original_2025_code/inputs_HW3/*"]
 # external datasets of other authors that are cited, not deposited (readers get them from their sources; data_prep/README)
-NOT_REDISTRIBUTED = ["growclust_cat", "CRE_Taira", "CRE_Wald", "gittins_catalogue", "creep_rates_Johnson22", "pb2002"]
+NOT_REDISTRIBUTED = ["CRE_Taira", "CRE_Wald", "gittins_catalogue", "creep_rates_Johnson22", "pb2002"]
 
 
 def referenced_runs():

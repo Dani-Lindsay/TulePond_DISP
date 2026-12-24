@@ -25,7 +25,7 @@ import TulePond_filepaths as fp                                      # noqa: E40
 
 
 REQUIRED_INPUTS = ["fault_trace", "fault_profiles", "creepmeter_locations", "creepmeter_dir",
-                   "aa_dir", "aa_summary", "creep_rates_Johnson22", "ghcn_dir", "CRE_Taira", "CRE_Wald", "growclust_cat", "sweep_dir"]
+                   "aa_dir", "aa_summary", "creep_rates_Johnson22", "ghcn_dir", "CRE_Taira", "CRE_Wald", "dd_cat_ncedc", "sweep_dir"]
 
 
 @pytest.mark.parametrize("key", REQUIRED_INPUTS)
