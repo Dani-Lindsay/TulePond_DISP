@@ -14,7 +14,7 @@ The ACWD-supplied indicator-well series (external_inputs/ACWD_water_well_data) a
 Two parts:
     Reading the reports (plumbing)   pdftotext of the appendix pages, the table parser, the archive reader
     Science kernel                   well position from its State Well Number, distance to our mapped trace,
-                                     side of the fault, winter rise, pore pressure, strength change, the selection
+                                     winter rise, pore pressure, strength change, the selection
 """
 import glob
 import hashlib
@@ -212,12 +212,6 @@ def nearest_on_trace(lat, lon, trace_lat, trace_lon, trace_km):
     return float(d[i] / 1e3), float(np.asarray(trace_km)[i])
 
 
-def side_of_fault(aquifer):
-    """ACWD's aquifer codes: AHF (Above Hayward Fault) lies east of the fault; all other codes (Newark N, Centerville C,
-    Fremont F, Deep D and their combinations) lie west of it."""
-    return "east" if aquifer == "AHF" else "west"
-
-
 def winter_rise_m(fall_level_ft, spring_level_ft):
     """Rise in head from the fall reading of one year to the spring reading of the next (m)."""
     return (spring_level_ft - fall_level_ft) * FT_M
@@ -252,7 +246,7 @@ def aquifer_codes(tables):
     return codes
 
 
-def all_winter_rises(tables, trace_lat, trace_lon, trace_km, sse_water_years):
+def all_winter_rises(tables, trace_lat, trace_lon, trace_km):
     """Winter rise of every well with a tract position and an aquifer code, for every winter with consecutive reports
     (fall of Y-1 and spring of Y). Rises larger than MAX_RISE_M are dropped as misread rows."""
     codes = aquifer_codes(tables)
@@ -271,8 +265,7 @@ def all_winter_rises(tables, trace_lat, trace_lon, trace_km, sse_water_years):
                 continue
             dist_km, km = nearest_on_trace(pos[0], pos[1], trace_lat, trace_lon, trace_km)
             rows.append(dict(winter=f"{wy - 1}/{str(wy)[2:]}", water_year=wy, well=well, aquifer=codes[well],
-                             side=side_of_fault(codes[well]), lat=pos[0], lon=pos[1], dist_km=dist_km, km=km,
-                             rise_m=rise, rise_kpa=pressure_kpa(rise), sse=wy in sse_water_years))
+                             lat=pos[0], lon=pos[1], dist_km=dist_km, km=km, rise_m=rise, rise_kpa=pressure_kpa(rise)))
     return pd.DataFrame(rows)
 
 
@@ -280,8 +273,3 @@ def select_wells(rises, max_dist_km, along_km):
     """The wells within max_dist_km of the trace whose nearest trace point lies in along_km = (lo, hi)."""
     keep = (rises.dist_km <= max_dist_km) & (rises.km >= along_km[0]) & (rises.km <= along_km[1])
     return rises[keep].copy()
-
-
-def winter_medians_kpa(rises):
-    """Median rise (kPa) per water year and side."""
-    return rises.groupby(["water_year", "side"]).rise_kpa.median().unstack()

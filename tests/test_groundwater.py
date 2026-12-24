@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Tests of groundwater_utils (notebook 16): the ACWD report table parser on real rows, the well position from the
-State Well Number, the unit identities, the side of the fault and the selection.
+State Well Number, the unit identities and the selection.
 
 Run:  pytest tests/test_groundwater.py -v
 """
@@ -77,11 +77,6 @@ def test_units():
     assert gw.pressure_kpa(1.0) == pytest.approx(9.80665)                 # rho_w g per metre
     assert gw.winter_rise_m(100.0, 110.0) == pytest.approx(3.048)         # 10 ft
     assert gw.strength_change_kpa(10.0, 0.4) == pytest.approx(4.0)
-
-
-def test_side_of_fault():
-    assert gw.side_of_fault("AHF") == "east"
-    assert all(gw.side_of_fault(c) == "west" for c in ("N", "C", "F", "D", "CF", "NC"))
 
 
 def test_select_wells_limits():
