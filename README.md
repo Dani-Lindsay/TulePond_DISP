@@ -1,7 +1,7 @@
 # TulePond_DISP
-# Periodic slow slip events on the Hayward Fault
+# Predictable slow slip events on the Hayward Fault?
 
-This repository contains the code that reproduces every figure and every number in *Periodic slow slip events on the Hayward Fault*
+This repository contains the code that reproduces every figure and every number in *Predictable slow slip events on the Hayward Fault?*
 (Lindsay and Bürgmann, in review) from the OPERA DISP-S1 Sentinel-1 displacement products.
 
 **Archive.** The input data, model files and results of the paper's run are in the Zenodo record
@@ -116,7 +116,7 @@ by `scripts/zenodo_package.py`). The record holds the three rebased DISP-S1 stac
 and tied velocity mosaics, the aperture sweep, the PyLith inputs and outputs with their G matrices, the sensitivity
 tables, and every product and figure of the v1.0.0 run. The MintPy time series, masks and geometry are not deposited:
 `data_prep/run02`-`run04` rebuild them from the stacks and public OPERA products (`data_prep/README.md`). The record was
-not re-issued for v1.1.0: the inputs added since (see Releases) are public and read from their sources, and notebook 04
+not re-issued for v1.1.0: the inputs added since (see Changes in v1.1.0) are public and read from their sources, and notebook 04
 section 10b and notebook 17 also need the two along-strike streams of
 `python data_prep/run07_aperture_sweep.py --x-widths 0.1 0.05`. The executed notebooks, with all their outputs, are in
 this repository at each release commit.
@@ -169,7 +169,7 @@ output, which ends in August 2024, already shows the first four events (correlat
 series; the fifth began in December 2024), so the signal was established before AI-assisted code was used. Claude also
 suggested wording edits to the manuscript; the authors wrote and verified all text.
 
-## Releases: what stayed fixed and what changed after review
+## Changes in v1.1.0
 
 The post-review release (v1.1.0) adds checks and two notebooks to the 4 November 2026 release (v1.0.0). The data record
 is the same, the detection, the slip models and the forecast are unchanged, and 772 of the 775 numbers v1.0.0 registered
