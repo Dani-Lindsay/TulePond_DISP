@@ -8,7 +8,7 @@ This repository contains the code that reproduces every figure and every number 
 [doi:10.5281/zenodo.23850500](https://doi.org/10.5281/zenodo.23850500). The code is archived on Zenodo at each release:
 all versions, resolving to the latest, [doi:10.5281/zenodo.23934126](https://doi.org/10.5281/zenodo.23934126); release
 v1.0.0 of 4 November 2026, the submitted paper's run, [doi:10.5281/zenodo.23934127](https://doi.org/10.5281/zenodo.23934127);
-release v1.1.0, after review, is the current code (what changed is listed at the end of this file). Please cite the paper, the data record
+release v1.1.0 of 24 December 2026, after review, [doi:10.5281/zenodo.25597944](https://doi.org/10.5281/zenodo.25597944), is the current code (what changed is listed at the end of this file). Please cite the paper, the data record
 and the code (`CITATION.cff`). The code is under the MIT licence (`LICENSE`); the data in the Zenodo record are CC BY 4.0.
 
 ## Overview
